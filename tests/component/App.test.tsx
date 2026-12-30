@@ -3,22 +3,6 @@ import { axe } from 'jest-axe';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 
-vi.mock('@monaco-editor/react', () => ({
-  default: ({
-    value,
-    onChange
-  }: {
-    value?: string;
-    onChange?: (value: string) => void;
-  }) => (
-    <textarea
-      aria-label="Warehouse SQL"
-      value={value ?? ''}
-      onChange={(event) => onChange?.(event.target.value)}
-    />
-  )
-}));
-
 vi.mock('../../lib/db', () => ({
   initDB: vi.fn(async () => undefined),
   runQuery: vi.fn(async () => ({
@@ -207,17 +191,11 @@ describe('App', () => {
   });
 
   it('renders contact and social links from the loaded profile', async () => {
-    vi.useFakeTimers();
-    try {
-      render(<App />);
-      await act(async () => { await vi.advanceTimersByTimeAsync(4000); });
-      expect(screen.getByRole('link', { name: 'profile@example.org' }))
-        .toHaveAttribute('href', 'mailto:profile@example.org');
-      expect(screen.getByRole('link', { name: 'Test network' }))
-        .toHaveAttribute('href', 'https://example.org/profile');
-    } finally {
-      vi.useRealTimers();
-    }
+    render(<App />);
+    expect(await screen.findByRole('link', { name: 'profile@example.org' }))
+      .toHaveAttribute('href', 'mailto:profile@example.org');
+    expect(screen.getByRole('link', { name: 'Test network' }))
+      .toHaveAttribute('href', 'https://example.org/profile');
   });
 
   it('selects a dbt model in the data explorer', async () => {

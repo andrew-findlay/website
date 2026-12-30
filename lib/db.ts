@@ -1,12 +1,12 @@
 import * as duckdb from '@duckdb/duckdb-wasm';
-import type { AsyncDuckDB, AsyncDuckDBConnection } from '@duckdb/duckdb-wasm';
+import type { AsyncDuckDBConnection } from '@duckdb/duckdb-wasm';
 import { INIT_SQL } from '../data/schema';
 import { loadSeedsFromCsv } from './seedLoader';
 import type { QueryResult } from '../types';
 
-let db: AsyncDuckDB | null = null;
 let conn: AsyncDuckDBConnection | null = null;
 let initPromise: Promise<void> | null = null;
+const INIT_TIMEOUT_MS = 60_000;
 
 function normalizeValue(value: unknown): unknown {
   if (value === null || value === undefined) {
@@ -22,6 +22,24 @@ function normalizeValue(value: unknown): unknown {
     return value.map((item) => normalizeValue(item));
   }
   if (typeof value === 'object') {
+    if (ArrayBuffer.isView(value)) {
+      return Array.from(value as unknown as ArrayLike<unknown>, (item) => normalizeValue(item));
+    }
+    if (value instanceof Map) {
+      return Object.fromEntries(
+        Array.from(value.entries(), ([key, entry]) => [String(key), normalizeValue(entry)])
+      );
+    }
+
+    // Arrow vectors and struct rows expose toJSON() to unwrap nested values.
+    const toJSON = (value as { toJSON?: () => unknown }).toJSON;
+    if (typeof toJSON === 'function') {
+      const jsonValue = toJSON.call(value);
+      if (jsonValue !== value) {
+        return normalizeValue(jsonValue);
+      }
+    }
+
     const normalized: Record<string, unknown> = {};
     for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
       normalized[key] = normalizeValue(entry);
@@ -38,20 +56,36 @@ async function createDbConnection(): Promise<void> {
   const workerUrl = URL.createObjectURL(
     new Blob([`importScripts("${bundle.mainWorker}");`], { type: 'text/javascript' })
   );
-
   const worker = new Worker(workerUrl);
-  const logger = new duckdb.ConsoleLogger();
+  const database = new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(), worker);
+  let timeout: ReturnType<typeof setTimeout> | undefined;
 
-  db = new duckdb.AsyncDuckDB(logger, worker);
-  await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
-  conn = await db.connect();
-
-  for (const sql of INIT_SQL) {
-    await conn.query(sql);
+  async function initialize() {
+    await database.instantiate(bundle.mainModule, bundle.pthreadWorker);
+    const connection = await database.connect();
+    for (const sql of INIT_SQL) await connection.query(sql);
+    await loadSeedsFromCsv(database);
+    return connection;
   }
 
-  // Load seed data from CSV files (replaces inline INSERT statements)
-  await loadSeedsFromCsv(db);
+  const failure = new Promise<never>((_, reject) => {
+    worker.onerror = () => reject(new Error('DuckDB worker failed'));
+    worker.onmessageerror = () => reject(new Error('Unreadable DuckDB response'));
+    timeout = setTimeout(() => reject(new Error('DuckDB initialization timed out')), INIT_TIMEOUT_MS);
+  });
+
+  try {
+    conn = await Promise.race([initialize(), failure]);
+  } catch (error) {
+    // A failed worker may no longer respond to connection-close requests.
+    worker.terminate();
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+    worker.onerror = null;
+    worker.onmessageerror = null;
+    URL.revokeObjectURL(workerUrl);
+  }
 }
 
 export async function initDB(): Promise<void> {
@@ -60,7 +94,6 @@ export async function initDB(): Promise<void> {
   }
   if (!initPromise) {
     initPromise = createDbConnection().catch((error) => {
-      db = null;
       conn = null;
       initPromise = null;
       throw error;

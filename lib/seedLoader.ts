@@ -1,14 +1,4 @@
-/**
- * lib/seedLoader.ts
- *
- * Fetches CSV seed files from public/seeds/ and loads them into the
- * in-memory DuckDB instance using COPY … FROM (FORMAT CSV).
- *
- * This replaces the large inline INSERT statements that used to live in
- * data/schema.ts. The CSV files are the single source of truth and also
- * serve as the dbt seed inputs.
- */
-
+/** Load public CSV seeds into the browser database by column name. */
 import type { AsyncDuckDB } from '@duckdb/duckdb-wasm';
 
 const SEEDS = [
@@ -64,9 +54,10 @@ export async function loadSeedsFromCsv(db: AsyncDuckDB): Promise<void> {
       // Register CSV as an in-memory file that DuckDB can read
       await db.registerFileText(`seed_${name}.csv`, csvText);
 
-      // Insert into the corresponding table (already created by INIT_SQL DDL)
+      // Match CSV fields to table columns by name so schema defaults are used for
+      // omitted fields such as person.source and person_skill.highlighted.
       await conn.query(
-        `INSERT INTO ${name} SELECT * FROM read_csv_auto('seed_${name}.csv', header=true, nullstr='');`
+        `INSERT INTO ${name} BY NAME SELECT * FROM read_csv_auto('seed_${name}.csv', header=true, nullstr='');`
       );
     }
   } finally {
