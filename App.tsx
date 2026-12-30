@@ -7,7 +7,6 @@ import {
   CircleDot,
   ExternalLink,
   FileCode2,
-  Folder,
   Globe2,
   GraduationCap,
   Mail,
@@ -23,7 +22,7 @@ import {
 import { INIT_SQL, SCHEMA_TABLES } from './data/schema';
 import { initDB, runQuery } from './lib/db';
 import { executeSavedQuery } from './lib/queryRunner';
-import type { MasterCvContract, QueryId, QueryResult } from './types';
+import type { QueryId, QueryResult } from './types';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -111,11 +110,6 @@ function parseDateValue(value: unknown): Date | null {
   return isNaN(d.getTime()) ? null : d;
 }
 
-function parseYear(value: unknown): number | null {
-  const d = parseDateValue(value);
-  return d ? d.getUTCFullYear() : null;
-}
-
 function monthDiff(a: Date, b: Date): number {
   return (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + (b.getUTCMonth() - a.getUTCMonth());
 }
@@ -141,11 +135,17 @@ function toStringArray(value: unknown): string[] {
   return [];
 }
 
-function toObjArray(value: unknown): Array<{ skill: string; category: string }> {
+function objectRows(value: unknown): DataRow[] {
   if (!Array.isArray(value)) return [];
-  return value.filter(Boolean).map((item) => ({
-    skill: String((item as Record<string, unknown>)?.skill ?? ''),
-    category: String((item as Record<string, unknown>)?.category ?? ''),
+  return value.filter((item): item is DataRow =>
+    item !== null && typeof item === 'object' && !Array.isArray(item)
+  );
+}
+
+function toSkills(value: unknown) {
+  return objectRows(value).map(({ skill, category }) => ({
+    skill: String(skill ?? ''),
+    category: String(category ?? 'Other'),
   }));
 }
 
@@ -579,7 +579,6 @@ export default function App() {
   const [schemaResult, setSchemaResult] = useState<QueryResult | null>(null);
   const [previewResult, setPreviewResult] = useState<QueryResult | null>(null);
   const [queryResults, setQueryResults] = useState<QueryResultsMap>({});
-  const [masterCv, setMasterCv] = useState<MasterCvContract | null>(null);
 
   // ── Theme ──
   useEffect(() => {
@@ -600,7 +599,6 @@ export default function App() {
         results.forEach((r, i) => {
           if (r.status === 'fulfilled') {
             map[queryIds[i]] = r.value.result;
-            if (queryIds[i] === 'master_cv' && r.value.masterCv) setMasterCv(r.value.masterCv);
           }
         });
         setQueryResults(map);
@@ -631,14 +629,18 @@ export default function App() {
       headline:        String(row.headline ?? DASHBOARD_FALLBACK.profile.headline),
       location:        String(row.location ?? DASHBOARD_FALLBACK.profile.location),
       summary:         String(row.summary ?? DASHBOARD_FALLBACK.profile.summary),
-      contact_methods: toObjArray(row.contact_methods) as Array<{ kind: string; value: string; label?: string }> ?? DASHBOARD_FALLBACK.profile.contact_methods,
-      social_profiles: toObjArray(row.social_profiles) as Array<{ platform: string; url: string; handle: string }> ?? DASHBOARD_FALLBACK.profile.social_profiles,
+      contact_methods: objectRows(row.contact_methods).map(({ kind, value }) => ({
+        kind: String(kind ?? ''), value: String(value ?? ''),
+      })),
+      social_profiles: objectRows(row.social_profiles).map(({ platform, url }) => ({
+        platform: String(platform ?? ''), url: String(url ?? ''),
+      })),
     };
   }, [queryResults]);
 
   const experienceRows = useMemo((): TimelineRow[] => {
     const rows = (queryResults['experience_timeline']?.data ?? []) as DataRow[];
-    const source = rows.length > 0 ? rows : DASHBOARD_FALLBACK.experience;
+    const source: DataRow[] = rows.length > 0 ? rows : DASHBOARD_FALLBACK.experience;
     return source
       .map((row) => {
         const start = parseDateValue(row.start_date) ?? new Date();
@@ -653,7 +655,7 @@ export default function App() {
           is_current:      Boolean(row.is_current),
           summary:         String(row.summary ?? ''),
           achievements:    toStringArray(row.achievements),
-          skills_used:     toObjArray(row.skills_used),
+          skills_used:     toSkills(row.skills_used),
           timelineStart:   start,
           timelineEnd:     end,
           tenure_months:   Number(row.tenure_months ?? monthSpanInclusive(start, end)),
@@ -662,7 +664,7 @@ export default function App() {
       .sort((a, b) => b.timelineStart.getTime() - a.timelineStart.getTime());
   }, [queryResults]);
 
-  const skillRows = useMemo(() => {
+  const skillRows = useMemo<DataRow[]>(() => {
     const rows = (queryResults['skills_matrix']?.data ?? []) as DataRow[];
     return rows.length > 0 ? rows : DASHBOARD_FALLBACK.skills;
   }, [queryResults]);
@@ -745,12 +747,6 @@ export default function App() {
       setEditorRunning(false);
     }
   }
-
-  // ── Export data ──
-  const exportRows = useMemo(() => {
-    if (!masterCv) return null;
-    return masterCv;
-  }, [masterCv]);
 
   // ─── Render ────────────────────────────────────────────────────────────────
   return (
