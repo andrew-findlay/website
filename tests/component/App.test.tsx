@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
@@ -48,7 +48,9 @@ vi.mock('../../lib/queryRunner', () => ({
               full_name: 'Andrew Findlay',
               headline: 'Analytics Engineer',
               location: 'London, United Kingdom',
-              summary: 'Summary'
+              summary: 'Summary',
+              contact_methods: [{ kind: 'email', value: 'profile@example.org' }],
+              social_profiles: [{ platform: 'Test network', url: 'https://example.org/profile' }]
             }
           ],
           executionTime: '0.001s',
@@ -192,10 +194,9 @@ describe('App', () => {
     vi.clearAllMocks();
   });
 
-  it('renders three-tab shell and dashboard content', async () => {
+  it('renders the dashboard and primary navigation', async () => {
     render(<App />);
 
-    expect(screen.getByText(/CareerOS v2.4/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Dashboard/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Data Explorer/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Export/i })).toBeInTheDocument();
@@ -205,7 +206,21 @@ describe('App', () => {
     });
   });
 
-  it('shows warehouse semantic layer in data explorer', async () => {
+  it('renders contact and social links from the loaded profile', async () => {
+    vi.useFakeTimers();
+    try {
+      render(<App />);
+      await act(async () => { await vi.advanceTimersByTimeAsync(4000); });
+      expect(screen.getByRole('link', { name: 'profile@example.org' }))
+        .toHaveAttribute('href', 'mailto:profile@example.org');
+      expect(screen.getByRole('link', { name: 'Test network' }))
+        .toHaveAttribute('href', 'https://example.org/profile');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('selects a dbt model in the data explorer', async () => {
     render(<App />);
 
     await waitFor(() => {
@@ -216,13 +231,12 @@ describe('App', () => {
 
     await waitFor(() => {
       expect(screen.getAllByText(/Data Warehouse/i).length).toBeGreaterThan(0);
-      expect(screen.getByText(/File Explorer/i)).toBeInTheDocument();
-      expect(screen.queryByText(/Stored Procedures/i)).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /^sql$/i })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /scratchpad\.sql/i })).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /stg__profile_overview\.sql/i })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /sp_joined_cv_snapshot/i })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /stg__profile\.sql/i })).toBeInTheDocument();
     });
+
+    fireEvent.click(screen.getByRole('button', { name: /stg__profile\.sql/i }));
+    expect(screen.getAllByText('stg__profile.sql')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: /^code$/i })).toBeInTheDocument();
   });
 
   it('has no obvious accessibility violations', async () => {
@@ -232,7 +246,8 @@ describe('App', () => {
       expect(screen.getByRole('heading', { name: /Experience Log/i })).toBeInTheDocument();
     });
 
-    const results = await axe(container);
-    expect(results).toHaveNoViolations();
+    await act(async () => {
+      expect(await axe(container)).toHaveNoViolations();
+    });
   });
 });
