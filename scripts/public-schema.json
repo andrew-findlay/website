@@ -1,0 +1,280 @@
+{
+  "main_intermediate.int__projects_with_skills": {
+    "person_id": "INTEGER",
+    "id": "INTEGER",
+    "name": "VARCHAR",
+    "description": "VARCHAR",
+    "repo_url": "VARCHAR",
+    "demo_url": "VARCHAR",
+    "start_year": "INTEGER",
+    "end_year": "INTEGER",
+    "project_order": "INTEGER",
+    "skills": "VARCHAR[]"
+  },
+  "main_intermediate.int__roles_with_achievements": {
+    "person_id": "INTEGER",
+    "id": "INTEGER",
+    "employer": "VARCHAR",
+    "employer_industry": "VARCHAR",
+    "title": "VARCHAR",
+    "employment_type": "VARCHAR",
+    "start_date": "DATE",
+    "end_date": "DATE",
+    "is_current": "BOOLEAN",
+    "summary": "VARCHAR",
+    "role_order": "INTEGER",
+    "tenure_months": "BIGINT",
+    "achievements": "VARCHAR[]"
+  },
+  "main_intermediate.int__roles_with_skills": {
+    "person_id": "INTEGER",
+    "id": "INTEGER",
+    "employer": "VARCHAR",
+    "employer_industry": "VARCHAR",
+    "title": "VARCHAR",
+    "employment_type": "VARCHAR",
+    "start_date": "DATE",
+    "end_date": "DATE",
+    "is_current": "BOOLEAN",
+    "summary": "VARCHAR",
+    "role_order": "INTEGER",
+    "tenure_months": "BIGINT",
+    "achievements": "VARCHAR[]",
+    "skills_used": "STRUCT(skill VARCHAR, category VARCHAR)[]"
+  },
+  "main_intermediate.int__skills_with_context": {
+    "person_id": "INTEGER",
+    "category": "VARCHAR",
+    "skill": "VARCHAR",
+    "skill_id": "INTEGER",
+    "years_experience": "DECIMAL(18,3)",
+    "category_order": "INTEGER",
+    "skill_order": "INTEGER",
+    "roles_used_in": "BIGINT",
+    "used_at_employers": "VARCHAR[]"
+  },
+  "main_mart.mart__cv": {
+    "person_id": "INTEGER",
+    "cv": "STRUCT(person STRUCT(\"name\" VARCHAR, headline VARCHAR, \"location\" VARCHAR, summary VARCHAR), contact_methods STRUCT(kind VARCHAR, \"value\" VARCHAR, \"label\" VARCHAR)[], social_profiles STRUCT(platform VARCHAR, url VARCHAR, handle VARCHAR)[], experience STRUCT(employer VARCHAR, title VARCHAR, employment_type VARCHAR, start_date VARCHAR, end_date VARCHAR, is_current BOOLEAN, tenure_months BIGINT, summary VARCHAR, achievements VARCHAR[], skills_used STRUCT(skill VARCHAR, category VARCHAR)[])[], skills STRUCT(category VARCHAR, skill VARCHAR, years_experience DECIMAL(18,3), roles_used_in BIGINT)[], education STRUCT(institution VARCHAR, credential VARCHAR, field_of_study VARCHAR, start_year INTEGER, end_year INTEGER)[], certifications STRUCT(\"name\" VARCHAR, issuer VARCHAR, issue_year INTEGER, credential_url VARCHAR)[], projects STRUCT(\"name\" VARCHAR, description VARCHAR, repo_url VARCHAR, demo_url VARCHAR, start_year INTEGER, end_year INTEGER, skills VARCHAR[])[])"
+  },
+  "main_mart.mart__education": {
+    "person_id": "INTEGER",
+    "institution": "VARCHAR",
+    "credential": "VARCHAR",
+    "field_of_study": "VARCHAR",
+    "start_year": "INTEGER",
+    "end_year": "INTEGER",
+    "education_order": "INTEGER"
+  },
+  "main_mart.mart__profile": {
+    "person_id": "INTEGER",
+    "full_name": "VARCHAR",
+    "headline": "VARCHAR",
+    "location": "VARCHAR",
+    "summary": "VARCHAR",
+    "contact_methods": "STRUCT(kind VARCHAR, \"value\" VARCHAR, \"label\" VARCHAR)[]",
+    "social_profiles": "STRUCT(platform VARCHAR, url VARCHAR, handle VARCHAR)[]"
+  },
+  "main_mart.mart__projects": {
+    "person_id": "INTEGER",
+    "id": "INTEGER",
+    "name": "VARCHAR",
+    "description": "VARCHAR",
+    "repo_url": "VARCHAR",
+    "demo_url": "VARCHAR",
+    "start_year": "INTEGER",
+    "end_year": "INTEGER",
+    "project_order": "INTEGER",
+    "skills": "VARCHAR[]"
+  },
+  "main_mart.mart__skills": {
+    "person_id": "INTEGER",
+    "category": "VARCHAR",
+    "skill": "VARCHAR",
+    "skill_id": "INTEGER",
+    "years_experience": "DECIMAL(18,3)",
+    "category_order": "INTEGER",
+    "skill_order": "INTEGER",
+    "roles_used_in": "BIGINT",
+    "used_at_employers": "VARCHAR[]"
+  },
+  "main_mart.mart__timeline": {
+    "person_id": "INTEGER",
+    "id": "INTEGER",
+    "employer": "VARCHAR",
+    "employer_industry": "VARCHAR",
+    "title": "VARCHAR",
+    "employment_type": "VARCHAR",
+    "start_date": "DATE",
+    "end_date": "DATE",
+    "is_current": "BOOLEAN",
+    "summary": "VARCHAR",
+    "role_order": "INTEGER",
+    "tenure_months": "BIGINT",
+    "achievements": "VARCHAR[]",
+    "skills_used": "STRUCT(skill VARCHAR, category VARCHAR)[]"
+  },
+  "main_raw.certification": {
+    "id": "INTEGER",
+    "person_id": "INTEGER",
+    "certification_name": "VARCHAR",
+    "issuer": "VARCHAR",
+    "issue_year": "INTEGER",
+    "credential_url": "VARCHAR",
+    "display_order": "INTEGER"
+  },
+  "main_raw.contact_method": {
+    "id": "INTEGER",
+    "person_id": "INTEGER",
+    "kind": "VARCHAR",
+    "value": "VARCHAR",
+    "label": "VARCHAR",
+    "display_order": "INTEGER"
+  },
+  "main_raw.education": {
+    "id": "INTEGER",
+    "person_id": "INTEGER",
+    "institution": "VARCHAR",
+    "credential": "VARCHAR",
+    "field_of_study": "VARCHAR",
+    "start_year": "INTEGER",
+    "end_year": "INTEGER",
+    "display_order": "INTEGER"
+  },
+  "main_raw.employer": {
+    "id": "INTEGER",
+    "name": "VARCHAR",
+    "website": "VARCHAR",
+    "location": "VARCHAR",
+    "industry": "VARCHAR"
+  },
+  "main_raw.person": {
+    "id": "INTEGER",
+    "full_name": "VARCHAR",
+    "headline": "VARCHAR",
+    "summary": "VARCHAR",
+    "location": "VARCHAR"
+  },
+  "main_raw.person_skill": {
+    "id": "INTEGER",
+    "person_id": "INTEGER",
+    "skill_id": "INTEGER",
+    "years_experience": "DECIMAL(18,3)"
+  },
+  "main_raw.project": {
+    "id": "INTEGER",
+    "person_id": "INTEGER",
+    "name": "VARCHAR",
+    "description": "VARCHAR",
+    "repo_url": "VARCHAR",
+    "demo_url": "VARCHAR",
+    "start_year": "INTEGER",
+    "end_year": "INTEGER",
+    "display_order": "INTEGER"
+  },
+  "main_raw.project_skill": {
+    "id": "INTEGER",
+    "project_id": "INTEGER",
+    "skill_id": "INTEGER"
+  },
+  "main_raw.role": {
+    "id": "INTEGER",
+    "person_id": "INTEGER",
+    "employer_id": "INTEGER",
+    "title": "VARCHAR",
+    "employment_type": "VARCHAR",
+    "start_date": "DATE",
+    "end_date": "DATE",
+    "is_current": "BOOLEAN",
+    "summary": "VARCHAR",
+    "display_order": "INTEGER"
+  },
+  "main_raw.role_achievement": {
+    "id": "INTEGER",
+    "role_id": "INTEGER",
+    "achievement_text": "VARCHAR",
+    "display_order": "INTEGER"
+  },
+  "main_raw.role_skill": {
+    "id": "INTEGER",
+    "role_id": "INTEGER",
+    "skill_id": "INTEGER"
+  },
+  "main_raw.skill": {
+    "id": "INTEGER",
+    "skill_category_id": "INTEGER",
+    "name": "VARCHAR",
+    "display_order": "INTEGER"
+  },
+  "main_raw.skill_category": {
+    "id": "INTEGER",
+    "name": "VARCHAR",
+    "display_order": "INTEGER"
+  },
+  "main_raw.social_profile": {
+    "id": "INTEGER",
+    "person_id": "INTEGER",
+    "platform": "VARCHAR",
+    "url": "VARCHAR",
+    "handle": "VARCHAR",
+    "display_order": "INTEGER"
+  },
+  "main_staging.stg__education": {
+    "person_id": "INTEGER",
+    "institution": "VARCHAR",
+    "credential": "VARCHAR",
+    "field_of_study": "VARCHAR",
+    "start_year": "INTEGER",
+    "end_year": "INTEGER",
+    "education_order": "INTEGER"
+  },
+  "main_staging.stg__profile": {
+    "person_id": "INTEGER",
+    "full_name": "VARCHAR",
+    "headline": "VARCHAR",
+    "location": "VARCHAR",
+    "summary": "VARCHAR",
+    "contact_methods": "STRUCT(kind VARCHAR, \"value\" VARCHAR, \"label\" VARCHAR)[]",
+    "social_profiles": "STRUCT(platform VARCHAR, url VARCHAR, handle VARCHAR)[]"
+  },
+  "main_staging.stg__projects": {
+    "person_id": "INTEGER",
+    "id": "INTEGER",
+    "name": "VARCHAR",
+    "description": "VARCHAR",
+    "repo_url": "VARCHAR",
+    "demo_url": "VARCHAR",
+    "start_year": "INTEGER",
+    "end_year": "INTEGER",
+    "project_order": "INTEGER"
+  },
+  "main_staging.stg__role_skills": {
+    "role_id": "INTEGER",
+    "skill": "VARCHAR",
+    "category": "VARCHAR",
+    "category_order": "INTEGER",
+    "skill_order": "INTEGER"
+  },
+  "main_staging.stg__roles": {
+    "person_id": "INTEGER",
+    "id": "INTEGER",
+    "employer": "VARCHAR",
+    "employer_industry": "VARCHAR",
+    "title": "VARCHAR",
+    "employment_type": "VARCHAR",
+    "start_date": "DATE",
+    "end_date": "DATE",
+    "is_current": "BOOLEAN",
+    "summary": "VARCHAR",
+    "role_order": "INTEGER"
+  },
+  "main_staging.stg__skills": {
+    "person_id": "INTEGER",
+    "category": "VARCHAR",
+    "skill": "VARCHAR",
+    "skill_id": "INTEGER",
+    "years_experience": "DECIMAL(18,3)",
+    "category_order": "INTEGER",
+    "skill_order": "INTEGER"
+  }
+}

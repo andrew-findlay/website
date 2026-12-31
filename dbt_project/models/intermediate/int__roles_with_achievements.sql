@@ -20,7 +20,7 @@ select
     r.role_order,
     case
         when r.is_current
-            then date_diff('month', r.start_date, current_date) + 1
+            then date_diff('month', r.start_date, cast('{{ var("as_of", run_started_at.date()) }}' as date)) + 1
         else date_diff('month', r.start_date, coalesce(r.end_date, current_date)) + 1
     end                                                             as tenure_months,
     list(a.achievement_text order by a.display_order)
