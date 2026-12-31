@@ -47,6 +47,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Generate dashboard and build site
+        run: npm run build
+
       - name: Lint
         run: npm run lint
 
@@ -56,8 +59,11 @@ jobs:
       - name: Unit and component tests
         run: npm run test
 
-      - name: Build
-        run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portfolio-dist
+          path: dist
+          retention-days: 1
 
   e2e:
     # Playwright 1.58 cannot install Chromium dependencies on Ubuntu 26.04.
@@ -76,8 +82,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build the candidate for Vite preview
-        run: npm run build
+      - uses: actions/download-artifact@v4
+        with:
+          name: portfolio-dist
+          path: dist
 
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
