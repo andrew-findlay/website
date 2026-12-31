@@ -3,13 +3,6 @@ careeros:
   outputs:
     dev:
       type: duckdb
-      # File is created in the dbt_project/ directory.
-      # The GitHub Action copies it to public/db/ after dbt run.
+      # Shared by seed, run and test in the isolated build directory.
       path: careeros.duckdb
-      threads: 4
-
-    # Optional: in-memory target for fast CI testing (no file written)
-    ci:
-      type: duckdb
-      path: ':memory:'
       threads: 4
