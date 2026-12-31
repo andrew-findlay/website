@@ -1,14 +1,4 @@
-import { readFile } from 'node:fs/promises';
-import { basename, join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-
-test.beforeEach(async ({ page }) => {
-  await page.route('**/duckdb-wasm@*/dist/**', async (route) => {
-    const name = basename(new URL(route.request().url()).pathname);
-    const body = await readFile(join(process.cwd(), 'node_modules/@duckdb/duckdb-wasm/dist', name));
-    await route.fulfill({ body, contentType: name.endsWith('.wasm') ? 'application/wasm' : 'text/javascript' });
-  });
-});
 
 const explorerSidebar = (page: Page) => page.getByRole('complementary');
 
@@ -18,57 +8,48 @@ async function openExplorer(page: Page) {
   await expect(explorerSidebar(page).getByRole('button').first()).toBeVisible();
 }
 
-test('source tables and models show definitions and only Code and Preview tabs', async ({ page }) => {
-  await openExplorer(page);
+test('every Explorer entry loads its definition and up to 20 preview rows', async ({ page }) => {
+  const snapshotRequests: string[] = [];
+  const forbiddenRequests: string[] = [];
+  page.on('request', (request) => {
+    const url = request.url();
+    if (/\/assets\/[^/]+-[^/]+\.json(?:\?|$)/.test(url)) snapshotRequests.push(url);
+    if (/duckdb|monaco|worker|\/seeds\/|\.csv(?:\?|$)/i.test(url)) forbiddenRequests.push(url);
+  });
 
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: /Experience Log/i })).toBeVisible();
+  expect(snapshotRequests).toHaveLength(0);
+  await page.getByRole('button', { name: 'Data Explorer' }).click();
   const sidebar = explorerSidebar(page);
-  await sidebar.getByRole('button', { name: 'person', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Code', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Preview', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Schema', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'SQL', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Code', exact: true }).click();
-  await expect(page.locator('pre[aria-label="Definition"]')).toContainText(/CREATE TABLE\s+person/i);
+  await expect(page.getByRole('button', { name: /^(schema|sql)$/i })).toHaveCount(0);
+  const entries = await sidebar.getByRole('button').all();
+  expect(entries).toHaveLength(30);
 
-  await sidebar.getByRole('button', { name: 'stg__profile.sql', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Code', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Preview', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Schema', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'SQL', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Code', exact: true }).click();
-  await expect(page.locator('pre[aria-label="Definition"]')).toContainText(/contact_methods/i);
-  await expect(page.locator('pre[aria-label="Definition"]')).toContainText(/SELECT/i);
-});
+  for (const entry of entries) {
+    await entry.click();
+    const title = (await entry.innerText()).trim();
+    const isModel = title.endsWith('.sql');
+    const relationName = isModel ? title.slice(0, -4) : title;
 
-test('every Explorer entry previews at most 20 rows and reports empty results', async ({ page }) => {
-  await openExplorer(page);
-
-  const sidebar = explorerSidebar(page);
-  const nodes = await sidebar.getByRole('button').all();
-  expect(nodes).toHaveLength(32);
-  let foundEmptyEntry = false;
-
-  for (const node of nodes) {
-    await node.click();
+    await expect(page.locator('pre[aria-label="Definition"]')).toContainText(/\S/);
     await page.getByRole('button', { name: 'Preview', exact: true }).click();
-
     const rowSummary = page.getByText(/^\d+ rows ·/).last();
     await expect(rowSummary).toBeVisible();
-    const summaryText = await rowSummary.innerText();
-    const rowCount = Number(summaryText.match(/^(\d+) rows/)?.[1]);
+    const rowCount = Number((await rowSummary.innerText()).match(/^(\d+) rows/)?.[1]);
+    expect(rowCount).toBeGreaterThan(0);
     expect(rowCount).toBeLessThanOrEqual(20);
+    await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(rowCount);
 
-    const displayedRows = await page.getByRole('table').locator('tbody tr').count();
-    expect(displayedRows).toBe(rowCount);
-    if (rowCount === 0) foundEmptyEntry = true;
+    expect(snapshotRequests.some((url) => url.includes(`/${relationName}-`)), `fetches asset for ${relationName}`).toBe(true);
   }
 
-  expect(foundEmptyEntry, 'at least one empty source/model preview should be represented as 0 rows').toBe(true);
+  expect(snapshotRequests.length).toBeGreaterThanOrEqual(30);
+  expect(forbiddenRequests).toEqual([]);
 });
 
-test('rapid node switching leaves the final preview matched to the selected model', async ({ page }) => {
+test('rapid node switching keeps the preview matched to the selected model', async ({ page }) => {
   await openExplorer(page);
-
   const sidebar = explorerSidebar(page);
   await sidebar.getByRole('button', { name: 'person', exact: true }).click();
   await page.getByRole('button', { name: 'Preview', exact: true }).click();
@@ -79,7 +60,7 @@ test('rapid node switching leaves the final preview matched to the selected mode
 
   await expect(page.getByRole('table').getByRole('columnheader', { name: /contact_methods/i })).toBeVisible();
   await expect(page.getByRole('table').getByRole('columnheader', { name: /^title/i })).toHaveCount(0);
-  await expect(page.getByRole('table')).toContainText('"kind"');
+  await expect(page.getByRole('table')).toContainText('kind');
   await expect(page.getByRole('table')).not.toContainText('[object Object]');
 });
 
@@ -98,19 +79,22 @@ test('Explorer remains usable at a 390px viewport', async ({ page }) => {
   expect(documentWidth).toBeLessThanOrEqual(390);
 });
 
-test('a failed DuckDB download can be retried successfully', async ({ page }) => {
-  await page.clock.install();
+test('a failed snapshot asset can be retried successfully', async ({ page }) => {
   let failed = false;
-  await page.route('**/duckdb-*.wasm', async (route) => {
-    if (failed) return route.fallback();
-    failed = true;
-    await route.fulfill({ status: 503, body: 'unavailable' });
+  await page.route('**/assets/person-*.json', async (route) => {
+    if (!failed) {
+      failed = true;
+      await route.fulfill({ status: 503, body: 'unavailable' });
+      return;
+    }
+    await route.fallback();
   });
+
   await openExplorer(page);
+  await explorerSidebar(page).getByRole('button', { name: 'person', exact: true }).click();
   await page.getByRole('button', { name: 'Preview', exact: true }).click();
-  await expect.poll(() => failed).toBe(true);
-  // Simulate a worker hanging after a failed WASM fetch.
-  await page.clock.fastForward(61_000);
-  await page.getByRole('button', { name: 'Retry' }).click({ timeout: 5000 });
-  await expect(page.getByText(/^1 rows ·/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
+  await page.getByRole('button', { name: 'Retry' }).click();
+  await expect(page.getByRole('table')).toBeVisible();
+  await expect(page.getByText(/^\d+ rows ·/).last()).toBeVisible();
 });

@@ -17,35 +17,30 @@ import {
   TerminalSquare,
   Zap,
 } from 'lucide-react';
-import { INIT_SQL, SCHEMA_TABLES } from './data/schema';
-import { initDB, runQuery } from './lib/db';
-import { executeSavedQuery } from './lib/queryRunner';
-import type { QueryId, QueryResult } from './types';
+import dashboard from './.snapshots/dashboard.json';
+import relations from './.snapshots/index.json';
+import avatar from './public/avatar.jpg';
+import type { DashboardSnapshot } from './data/snapshot';
+import { descriptions } from './data/descriptions';
 
-// ─── Types ───────────────────────────────────────────────────────────────────
+const cv: DashboardSnapshot = dashboard;
+const assets = import.meta.glob<string>(
+  ['/.snapshots/*.json', '!/.snapshots/dashboard.json', '!/.snapshots/index.json'],
+  { eager: true, query: '?url&no-inline', import: 'default' }
+);
 
-type QueryResultsMap = Partial<Record<QueryId, QueryResult>>;
-type DataRow = Record<string, unknown>;
+const sampleUrls = new Map(Object.entries(assets).map(([path, url]) => [
+  path.slice(path.lastIndexOf('/') + 1), url
+]));
 
-interface TimelineRow {
-  id: string;
-  title: string;
-  employer: string;
-  employment_type: string;
-  start_date: unknown;
-  end_date: unknown;
-  is_current: boolean;
-  summary: string;
-  achievements: string[];
-  skills_used: Array<{ skill: string; category: string }>;
-  timelineStart: Date;
-  timelineEnd: Date;
-  tenure_months: number;
+interface Sample {
+  code: string;
+  columns: Record<string, string>;
+  rows: Record<string, unknown>[];
 }
 
 type AppTab = 'dashboard' | 'data-explorer' | 'export';
 type ExplorerSection = 'warehouse' | 'file_explorer';
-type ExplorerKind = 'table' | 'view' | 'model';
 type ExplorerInspectorTab = 'code' | 'preview';
 type ThemeMode = 'dark' | 'light';
 type ExplorerLayer = 'stg' | 'int' | 'mart';
@@ -56,9 +51,7 @@ interface ExplorerNode {
   relationName: string;
   description: string;
   section: ExplorerSection;
-  kind: ExplorerKind;
   layer?: ExplorerLayer;
-  codeSql?: string;
 }
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -71,8 +64,6 @@ const APP_TABS: Array<{ id: AppTab; label: string }> = [
 
 const CV_PDF_URL = new URL('./docs/assets/Andrew-Findlay-CV.pdf', import.meta.url).href;
 const THEME_STORAGE_KEY = 'careeros-theme-mode';
-const FILE_EXPLORER_PREFIXES = ['stg__', 'int__', 'mart__'] as const;
-
 const EXPLORER_LAYER_LABELS: Record<ExplorerLayer, string> = {
   stg:  'staging',
   int:  'intermediate',
@@ -113,47 +104,6 @@ function formatRolePeriod(start: unknown, end: unknown, isCurrent: boolean): str
   const startStr = s ? formatMonthYear(s) : '?';
   const endStr = isCurrent ? 'Present' : (e ? formatMonthYear(e) : '?');
   return `${startStr} – ${endStr}`;
-}
-
-function toStringArray(value: unknown): string[] {
-  if (Array.isArray(value)) return value.map(String);
-  return [];
-}
-
-function objectRows(value: unknown): DataRow[] {
-  if (!Array.isArray(value)) return [];
-  return value.filter((item): item is DataRow =>
-    item !== null && typeof item === 'object' && !Array.isArray(item)
-  );
-}
-
-function toSkills(value: unknown) {
-  return objectRows(value).map(({ skill, category }) => ({
-    skill: String(skill ?? ''),
-    category: String(category ?? 'Other'),
-  }));
-}
-
-function isFileExplorerModelName(name: string): boolean {
-  return FILE_EXPLORER_PREFIXES.some((p) => name.startsWith(p));
-}
-
-function getExplorerLayer(name: string): ExplorerLayer | null {
-  if (name.startsWith('stg__'))  return 'stg';
-  if (name.startsWith('int__'))  return 'int';
-  if (name.startsWith('mart__')) return 'mart';
-  return null;
-}
-
-function findModelDefinitionSql(modelName: string): string | null {
-  const decl = `CREATE OR REPLACE VIEW ${modelName} AS`;
-  const stmt = INIT_SQL.find((sql) => sql.includes(decl));
-  return stmt ? stmt.trim() : null;
-}
-
-function extractModelSql(createViewSql: string): string {
-  const match = createViewSql.match(/CREATE OR REPLACE VIEW \S+ AS\s*([\s\S]+)/i);
-  return match ? match[1].trim() : createViewSql;
 }
 
 function contactIcon(kind: string) {
@@ -249,57 +199,74 @@ function SkillPill({ skill, category }: { skill: string; category: string }) {
   );
 }
 
-function Preview({ relation }: { relation: string }) {
-  const [result, setResult] = useState<QueryResult | null>(null);
+function Inspector({ relation, tab }: { relation: string; tab: ExplorerInspectorTab }) {
+  const [sample, setSample] = useState<Sample | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    let active = true;
-    // Only names from the static schema registry reach this query.
-    runQuery(`SELECT * FROM ${relation} LIMIT 20;`).then((rows) => {
-      if (!active) return;
-      if (rows.error) setFailed(true);
-      else setResult(rows);
-    }).catch(() => {
-      if (active) setFailed(true);
-    });
-    return () => { active = false; };
+    const controller = new AbortController();
+    const timeout = setTimeout(() => {
+      controller.abort();
+      setFailed(true);
+    }, 15000);
+    async function load() {
+      try {
+        const url = sampleUrls.get(`${relation}.json`);
+        if (!url) throw new Error('Unknown sample');
+        const response = await fetch(url, { signal: controller.signal });
+        if (!response.ok) throw new Error('Sample unavailable');
+        const value: Sample = await response.json();
+        if (!value.code || !value.columns || !Array.isArray(value.rows)) throw new Error('Invalid sample');
+        if (!controller.signal.aborted) setSample(value);
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+    void load();
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+    };
   }, [relation, attempt]);
 
   if (failed) return (
     <div role="alert" className="p-4 text-sm">
-      Could not load the preview. Check your connection and try again.
+      Could not load the sample.
       <button type="button" className="ml-2 text-primary underline" onClick={() => {
         setFailed(false);
         setAttempt((n) => n + 1);
       }}>Retry</button>
     </div>
   );
-  if (!result) return <p role="status" className="p-4 text-sm">Loading preview…</p>;
-  return <ResultsPane result={result} />;
-}
-
-function ResultsPane({ result }: { result: QueryResult }) {
+  if (!sample) return <p role="status" className="p-4 text-sm">Loading sample…</p>;
+  if (tab === 'code') return (
+    <pre aria-label="Definition" tabIndex={0} className="flex-1 overflow-auto p-4 font-mono text-xs leading-6">
+      <code>{sample.code}</code>
+    </pre>
+  );
+  const columns = Object.keys(sample.columns);
   return (
-    <div className="overflow-auto">
+    <div className="flex-1 overflow-auto" tabIndex={0} aria-label="Preview results">
       <table className="w-full font-mono text-xs">
         <thead className="sticky top-0 bg-panel-bg">
           <tr>
-            {result.columns.map((col) => (
-              <th key={col.key} className="border-b border-border-subtle px-3 py-2 text-left font-medium text-text-dim">
-                {col.label}
-                <span className="ml-1 text-[9px] text-text-dim/50">{col.type}</span>
+            {columns.map((col) => (
+              <th key={col} className="border-b border-border-subtle px-3 py-2 text-left font-medium text-text-dim">
+                {col}
+                <span className="ml-1 text-[9px] text-text-dim/50">{sample.columns[col].split('(')[0]}</span>
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {result.data.map((row, i) => (
+          {sample.rows.map((row, i) => (
             <tr key={i} className={i % 2 === 0 ? 'bg-app-bg/30' : ''}>
-              {result.columns.map((col) => (
-                <td key={col.key} className="border-b border-border-subtle/50 px-3 py-1.5 text-text-dim">
-                  {row[col.key] != null && typeof row[col.key] === 'object' ? JSON.stringify(row[col.key]) : String(row[col.key] ?? '')}
+              {columns.map((col) => (
+                <td key={col} className="border-b border-border-subtle/50 px-3 py-1.5 text-text-dim">
+                  {row[col] != null && typeof row[col] === 'object' ? JSON.stringify(row[col]) : String(row[col] ?? '')}
                 </td>
               ))}
             </tr>
@@ -307,8 +274,8 @@ function ResultsPane({ result }: { result: QueryResult }) {
         </tbody>
       </table>
       <div className="border-t border-border-subtle px-3 py-2 font-mono text-[10px] text-text-dim">
-        {result.affectedRows} rows · {result.executionTime}
-        {result.affectedRows === 0 && ' · No rows to display'}
+        {sample.rows.length} rows · snapshot
+        {sample.rows.length === 0 && ' · No rows to display'}
       </div>
     </div>
   );
@@ -316,223 +283,17 @@ function ResultsPane({ result }: { result: QueryResult }) {
 
 // ─── Explorer node builder ────────────────────────────────────────────────────
 
-const EXPLORER_NODES: ExplorerNode[] = (() => {
-  const warehouseObjects = SCHEMA_TABLES
-    .filter((t) => !isFileExplorerModelName(t.name))
-    .map((t) => ({
-      id: `warehouse:${t.name}`,
-      name: t.name,
-      relationName: t.name,
-      description: t.description,
-      section: 'warehouse' as const,
-      kind: 'table' as const,
-      codeSql: INIT_SQL.find((sql) => sql.trimStart().startsWith(`CREATE TABLE ${t.name} (`))?.trim(),
-    }));
-
-  const modelFiles = SCHEMA_TABLES
-    .filter((t) => isFileExplorerModelName(t.name))
-    .map((t) => {
-      const createViewSql = findModelDefinitionSql(t.name);
-      const layer = getExplorerLayer(t.name) ?? 'stg';
-      return {
-        id: `file_explorer:${t.name}`,
-        name: `${t.name}.sql`,
-        relationName: t.name,
-        description: t.description,
-        section: 'file_explorer' as const,
-        kind: 'model' as const,
-        layer,
-        codeSql: createViewSql ? extractModelSql(createViewSql) : undefined,
-      };
-    });
-
-  return [...warehouseObjects, ...modelFiles];
-})();
-
-const DEFAULT_EXPLORER_NODE = EXPLORER_NODES.find((n) => n.section === 'warehouse') ?? EXPLORER_NODES[0];
-
-// ─── Dashboard fallback data ──────────────────────────────────────────────────
-
-const DASHBOARD_FALLBACK = {
-  profile: {
-    full_name: 'Andrew Findlay',
-    headline: 'Analytics Engineer',
-    location: 'London, United Kingdom',
-    summary: 'Analytics Engineer focused on building data-led systems that improve outcomes and support confident decision-making for technical and non-technical stakeholders. Experienced in cross-functional delivery and translating complex technical concepts for non-technical audiences.',
-    contact_methods: [
-      { kind: 'email',   value: 'hello@andrewfindlay.io' },
-      { kind: 'website', value: 'https://www.andrewfindlay.io' },
-    ],
-    social_profiles: [
-      { platform: 'GitHub',   url: 'https://github.com/andrewfindlay',      handle: 'andrewfindlay' },
-      { platform: 'LinkedIn', url: 'https://linkedin.com/in/andrew-findlay', handle: 'andrew-findlay' },
-    ],
-  },
-  experience: [
-    {
-      id: 'f1',
-      title: 'Analytics Engineer',
-      employer: 'Tasman Analytics',
-      employment_type: 'Contract',
-      start_date: '2025-07-01',
-      end_date: null,
-      is_current: true,
-      summary: 'Implementing modern data stacks on greenfield client engagements, covering ingestion, transformation, and serving layers.',
-      achievements: [
-        'Implemented modern data stack engagements from discovery to serving, covering ingestion, transformation, and BI layers.',
-        'Built AI-powered summarisation pipelines using BigQuery ML with LLM calls orchestrated through dbt.',
-        'Optimised dbt models across BigQuery, Snowflake, and Microsoft Fabric to improve performance and reduce costs.',
-        'Reviewed incremental model designs for large event datasets, reducing identity resolution complexity.',
-        'Designed automated client data submission workflows with validation, error classification, and bulk transformation.',
-      ],
-      skills_used: [
-        { skill: 'SQL', category: 'Programming Languages' },
-        { skill: 'Python', category: 'Programming Languages' },
-        { skill: 'BigQuery', category: 'Warehousing' },
-        { skill: 'Snowflake', category: 'Warehousing' },
-        { skill: 'dbt Core', category: 'Analytics Engineering' },
-        { skill: 'dbt Cloud', category: 'Analytics Engineering' },
-        { skill: 'Fivetran', category: 'Ingestion' },
-        { skill: 'Airbyte', category: 'Ingestion' },
-        { skill: 'Terraform', category: 'IaC' },
-        { skill: 'Claude Code', category: 'AI & Automation' },
-      ],
-    },
-    {
-      id: 'f2',
-      title: 'Analytics Engineer',
-      employer: 'The Orchard',
-      employment_type: 'Full-time',
-      start_date: '2023-03-01',
-      end_date: '2025-06-01',
-      is_current: false,
-      summary: 'Led analytics engineering delivery across dbt, Looker, and Snowflake with a focus on reliability, performance, and stakeholder enablement.',
-      achievements: [
-        'Introduced pull-request and review templates for dbt Cloud and Looker workflows, improving governance and code quality.',
-        'Implemented slim CI checks for all dbt pull requests, reducing production defects.',
-        'Co-led Snowflake warehouse segmentation for different Looker user groups, reducing query queueing at stable cost.',
-        'Introduced Datadog alerting for periods of heavy Snowflake load to improve warehouse reliability.',
-        'Built datasets from MusicBrainz data landed in S3, expanding reusable external data assets for data science.',
-        'Built datasets underpinning a new business review process, reducing analyst time-to-analysis.',
-        'Managed ingestion prioritisation between data engineering and analytics teams.',
-      ],
-      skills_used: [
-        { skill: 'SQL', category: 'Programming Languages' },
-        { skill: 'Python', category: 'Programming Languages' },
-        { skill: 'Snowflake', category: 'Warehousing' },
-        { skill: 'dbt Core', category: 'Analytics Engineering' },
-        { skill: 'dbt Cloud', category: 'Analytics Engineering' },
-        { skill: 'Looker', category: 'Analytics Engineering' },
-        { skill: 'Fivetran', category: 'Ingestion' },
-      ],
-    },
-    {
-      id: 'f3',
-      title: 'Senior Data Analyst',
-      employer: 'TotallyMoney',
-      employment_type: 'Full-time',
-      start_date: '2021-09-01',
-      end_date: '2022-09-01',
-      is_current: false,
-      summary: 'Modernised analytics workflows with dbt while mentoring experimentation practice across the analytics team.',
-      achievements: [
-        'Implemented dbt to modernise and streamline analytics data workflows, replacing ad-hoc SQL scripts.',
-        'Mentored junior analysts on A/B testing methods, raising statistical confidence in product decisions.',
-        'Supported non-technical teams to upskill their experimentation processes, improving trust in metrics.',
-      ],
-      skills_used: [
-        { skill: 'SQL', category: 'Programming Languages' },
-        { skill: 'Python', category: 'Programming Languages' },
-        { skill: 'dbt Core', category: 'Analytics Engineering' },
-        { skill: 'Looker', category: 'Analytics Engineering' },
-      ],
-    },
-    {
-      id: 'f4',
-      title: 'Product Data Analyst',
-      employer: 'TotallyMoney',
-      employment_type: 'Full-time',
-      start_date: '2018-10-01',
-      end_date: '2021-09-01',
-      is_current: false,
-      summary: 'Embedded experimentation and product analytics in cross-functional squads and replaced legacy spreadsheet reporting.',
-      achievements: [
-        'Implemented A/B testing as day-to-day practice within the product team, enabling evidence-based iteration.',
-        'Partnered with engineering to define product data capture standards, improving instrumentation quality.',
-        'Gathered stakeholder requirements and delivered Looker models and visualisations.',
-        'Co-administered Looker and maintained uptime and data quality targets.',
-        'Moved product reporting away from spreadsheet-based legacy workflows.',
-        'Developed Monthly Active User reporting and helped define it as the North Star metric.',
-      ],
-      skills_used: [
-        { skill: 'SQL', category: 'Programming Languages' },
-        { skill: 'Python', category: 'Programming Languages' },
-        { skill: 'Looker', category: 'Analytics Engineering' },
-      ],
-    },
-    {
-      id: 'f5',
-      title: 'Risk & Data Analyst',
-      employer: 'Start Up Loans',
-      employment_type: 'Full-time',
-      start_date: '2017-09-01',
-      end_date: '2018-09-01',
-      is_current: false,
-      summary: 'Produced automated MI reporting, supported board-level packs, and improved lending scorecard operations.',
-      achievements: [
-        'Produced daily SQL MI for internal and external stakeholders, delivering reliable recurring reporting.',
-        'Contributed to company-wide data automation and rationalisation using SQL and VBA.',
-        'Co-owned monthly board reporting packs including extraction, narrative, and process improvements.',
-        'Identified issues in data warehouse feeds and coordinated supplier fixes, improving data quality continuity.',
-      ],
-      skills_used: [
-        { skill: 'SQL', category: 'Programming Languages' },
-        { skill: 'Python', category: 'Programming Languages' },
-        { skill: 'MySQL', category: 'Warehousing' },
-      ],
-    },
-    {
-      id: 'f6',
-      title: 'Performance Analyst',
-      employer: 'Start Up Loans',
-      employment_type: 'Full-time',
-      start_date: '2014-08-01',
-      end_date: '2018-09-01',
-      is_current: false,
-      summary: 'Built KPI reporting, benchmarking, and performance scorecards for a network of subcontractors.',
-      achievements: [
-        'Produced monthly KPI and forecast reporting across 30+ subcontractors, enhancing network performance visibility.',
-        'Worked across teams to identify 20+ underperforming subcontractors and support remediation and exits.',
-        'Led specification and rollout of bespoke quarterly subcontractor KPI reporting.',
-        'Introduced scorecard-based RAG monitoring for subcontractor performance.',
-      ],
-      skills_used: [
-        { skill: 'SQL', category: 'Programming Languages' },
-        { skill: 'MySQL', category: 'Warehousing' },
-      ],
-    },
-  ],
-  skills: [
-    { category: 'Programming Languages', skill: 'SQL',         category_order: 1, skill_order: 1 },
-    { category: 'Programming Languages', skill: 'Python',      category_order: 1, skill_order: 2 },
-    { category: 'Warehousing',           skill: 'Snowflake',   category_order: 2, skill_order: 1 },
-    { category: 'Warehousing',           skill: 'BigQuery',    category_order: 2, skill_order: 2 },
-    { category: 'Warehousing',           skill: 'MySQL',       category_order: 2, skill_order: 3 },
-    { category: 'Analytics Engineering', skill: 'dbt Core',    category_order: 3, skill_order: 1 },
-    { category: 'Analytics Engineering', skill: 'dbt Cloud',   category_order: 3, skill_order: 2 },
-    { category: 'Analytics Engineering', skill: 'Looker',      category_order: 3, skill_order: 3 },
-    { category: 'Ingestion',             skill: 'Fivetran',    category_order: 4, skill_order: 1 },
-    { category: 'Ingestion',             skill: 'Airbyte',     category_order: 4, skill_order: 2 },
-    { category: 'IaC',                   skill: 'Terraform',   category_order: 5, skill_order: 1 },
-    { category: 'AI & Automation',       skill: 'Claude Code', category_order: 6, skill_order: 1 },
-  ],
-};
-
-// ─── Main App ─────────────────────────────────────────────────────────────────
+const EXPLORER_NODES: ExplorerNode[] = relations.map(({ name, layer }) => ({
+  id: name,
+  name: layer === 'raw' ? name : name + '.sql',
+  relationName: name,
+  description: descriptions[name] ?? '',
+  section: layer === 'raw' ? 'warehouse' : 'file_explorer',
+  layer: layer === 'raw' ? undefined : layer === 'staging' ? 'stg' : layer === 'intermediate' ? 'int' : 'mart',
+}));
+const DEFAULT_EXPLORER_NODE = EXPLORER_NODES.find((n) => n.id === 'person') ?? EXPLORER_NODES[0];
 
 export default function App() {
-  const [dbStatus, setDbStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
-  const [dbAttempt, setDbAttempt] = useState(0);
   const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
     try { return (localStorage.getItem(THEME_STORAGE_KEY) as ThemeMode) ?? 'dark'; } catch { return 'dark'; }
@@ -541,88 +302,18 @@ export default function App() {
   const [explorerSearch, setExplorerSearch] = useState('');
   const [activeExplorerNode, setActiveExplorerNode] = useState<ExplorerNode>(DEFAULT_EXPLORER_NODE);
   const [explorerInspectorTab, setExplorerInspectorTab] = useState<ExplorerInspectorTab>('code');
-  const [queryResults, setQueryResults] = useState<QueryResultsMap>({});
-
-  // ── Theme ──
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', themeMode);
     try { localStorage.setItem(THEME_STORAGE_KEY, themeMode); } catch { /* ignore */ }
   }, [themeMode]);
 
-  // ── DB init + saved queries ──
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        await initDB();
-        if (!active) return;
-        setDbStatus('ready');
-        const queryIds: QueryId[] = ['profile_overview', 'experience_timeline', 'skills_matrix', 'education_history', 'projects_showcase', 'master_cv'];
-        const results = await Promise.allSettled(queryIds.map((id) => executeSavedQuery(id)));
-        const map: QueryResultsMap = {};
-        results.forEach((r, i) => {
-          if (r.status === 'fulfilled') {
-            map[queryIds[i]] = r.value.result;
-          }
-        });
-        if (active) setQueryResults(map);
-      } catch (err) {
-        if (active) setDbStatus('failed');
-        console.error('DB init failed:', err);
-      }
-    })();
-    return () => { active = false; };
-  }, [dbAttempt]);
-
-  // ── Dashboard data extraction ──
-  const profileData = useMemo(() => {
-    const rows = (queryResults['profile_overview']?.data ?? []) as DataRow[];
-    if (rows.length === 0) return DASHBOARD_FALLBACK.profile;
-    const row = rows[0];
-    return {
-      full_name:       String(row.full_name ?? DASHBOARD_FALLBACK.profile.full_name),
-      headline:        String(row.headline ?? DASHBOARD_FALLBACK.profile.headline),
-      location:        String(row.location ?? DASHBOARD_FALLBACK.profile.location),
-      summary:         String(row.summary ?? DASHBOARD_FALLBACK.profile.summary),
-      contact_methods: objectRows(row.contact_methods).map(({ kind, value }) => ({
-        kind: String(kind ?? ''), value: String(value ?? ''),
-      })),
-      social_profiles: objectRows(row.social_profiles).map(({ platform, url }) => ({
-        platform: String(platform ?? ''), url: String(url ?? ''),
-      })),
-    };
-  }, [queryResults]);
-
-  const experienceRows = useMemo((): TimelineRow[] => {
-    const rows = (queryResults['experience_timeline']?.data ?? []) as DataRow[];
-    const source: DataRow[] = rows.length > 0 ? rows : DASHBOARD_FALLBACK.experience;
-    return source
-      .map((row) => {
-        const start = parseDateValue(row.start_date) ?? new Date();
-        const end = row.is_current ? new Date() : parseDateValue(row.end_date) ?? new Date();
-        return {
-          id:              String(row.id ?? ''),
-          title:           String(row.title ?? ''),
-          employer:        String(row.employer ?? ''),
-          employment_type: String(row.employment_type ?? ''),
-          start_date:      row.start_date,
-          end_date:        row.end_date,
-          is_current:      Boolean(row.is_current),
-          summary:         String(row.summary ?? ''),
-          achievements:    toStringArray(row.achievements),
-          skills_used:     toSkills(row.skills_used),
-          timelineStart:   start,
-          timelineEnd:     end,
-          tenure_months:   Number(row.tenure_months ?? monthSpanInclusive(start, end)),
-        };
-      })
-      .sort((a, b) => b.timelineStart.getTime() - a.timelineStart.getTime());
-  }, [queryResults]);
-
-  const skillRows = useMemo<DataRow[]>(() => {
-    const rows = (queryResults['skills_matrix']?.data ?? []) as DataRow[];
-    return rows.length > 0 ? rows : DASHBOARD_FALLBACK.skills;
-  }, [queryResults]);
+  const experienceRows = useMemo(() => cv.experience.map((row) => ({
+    ...row,
+    id: `${row.employer}-${row.title}-${row.start_date}`,
+    timelineStart: new Date(row.start_date),
+    timelineEnd: row.is_current ? new Date() : new Date(row.end_date),
+  })).sort((a, b) => b.timelineStart.getTime() - a.timelineStart.getTime()), []);
+  const skillRows = cv.skills;
 
   const skillsByCategory = useMemo(() => {
     const map = new Map<string, typeof skillRows>();
@@ -658,13 +349,13 @@ export default function App() {
   }, [visibleRows]);
 
   const yearsExperience = useMemo(() => {
-    const dataStart = new Date('2018-10-01');
+    const dataStart = experienceRows.filter((r) => !earlyRows.includes(r)).at(-1)?.timelineStart ?? new Date();
     const now = new Date();
     const years = now.getFullYear() - dataStart.getFullYear();
     const monthAdjust = now.getMonth() < dataStart.getMonth() ||
       (now.getMonth() === dataStart.getMonth() && now.getDate() < dataStart.getDate()) ? 1 : 0;
     return years - monthAdjust;
-  }, []);
+  }, [earlyRows, experienceRows]);
 
   // ── Explorer ──
   const filteredNodes = useMemo(() => {
@@ -729,12 +420,6 @@ export default function App() {
 
             {/* Controls */}
             <div className="flex items-center gap-2">
-              {dbStatus === 'ready' && (
-                <span className="hidden items-center gap-1.5 rounded border border-emerald-900/50 bg-emerald-950/50 px-2 py-1 font-mono text-[10px] text-emerald-400 sm:flex">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-                  DB ready
-                </span>
-              )}
               <button
                 type="button"
                 onClick={() => setThemeMode((p) => p === 'dark' ? 'light' : 'dark')}
@@ -763,21 +448,21 @@ export default function App() {
                 <div className="relative grid gap-5 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:items-start">
                   {/* Avatar */}
                   <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 border-primary/30">
-                    <img src="/avatar.jpg" alt={profileData.full_name} className="h-full w-full object-cover object-top" />
+                    <img src={avatar} alt={cv.person.name} className="h-full w-full object-cover object-top" />
                   </div>
                   {/* Bio */}
                   <div>
-                    <h1 className="text-2xl font-bold leading-tight tracking-tight">{profileData.full_name}</h1>
-                    <p className="mt-1 font-mono text-sm text-primary">{profileData.headline}</p>
-                    <p className="mt-2 max-w-2xl text-sm leading-relaxed text-text-dim">{profileData.summary}</p>
+                    <h1 className="text-2xl font-bold leading-tight tracking-tight">{cv.person.name}</h1>
+                    <p className="mt-1 font-mono text-sm text-primary">{cv.person.headline}</p>
+                    <p className="mt-2 max-w-2xl text-sm leading-relaxed text-text-dim">{cv.person.summary}</p>
                   </div>
                   {/* Contact */}
                   <div className="flex flex-col gap-2 text-xs text-text-dim">
-                    <InfoLine icon={<MapPin size={13} />} label={profileData.location} />
-                    {profileData.contact_methods.map((m) => (
+                    <InfoLine icon={<MapPin size={13} />} label={cv.person.location} />
+                    {cv.contact_methods.map((m) => (
                       <InfoLine key={m.kind} icon={contactIcon(m.kind)} label={m.value} href={toContactHref(m.kind, m.value)} />
                     ))}
-                    {profileData.social_profiles.map((s) => (
+                    {cv.social_profiles.map((s) => (
                       <InfoLine key={s.platform} icon={<ExternalLink size={13} />} label={s.platform} href={s.url} />
                     ))}
                   </div>
@@ -786,9 +471,9 @@ export default function App() {
 
               {/* Metric cards */}
               <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <MetricCard label="Experience" value={yearsExperience ?? 11} subtitle="years in data" icon={<Briefcase size={15} />} />
+                <MetricCard label="Experience" value={yearsExperience} subtitle="years in data" icon={<Briefcase size={15} />} />
                 <MetricCard label="Roles"       value={experienceRows.length} subtitle="positions tracked" icon={<CircleDot size={15} />} />
-                <MetricCard label="Current tenure" value={currentRole?.tenure_months ?? 0} subtitle="months at Tasman" icon={<Zap size={15} />} />
+                <MetricCard label="Current tenure" value={currentRole?.tenure_months ?? 0} subtitle={`months at ${currentRole.employer}`} icon={<Zap size={15} />} />
                 <MetricCard label="Skills" value={skillRows.length} subtitle="tracked across roles" icon={<Table2 size={15} />} />
               </section>
 
@@ -949,15 +634,11 @@ export default function App() {
                       </h2>
                     </div>
                     <div className="space-y-3 p-5">
-                      {[
-                        { institution: 'Birkbeck, University of London', credential: 'Graduate Certificate', field: 'Statistical Data Science', years: '2020–2021' },
-                        { institution: 'University College London',       credential: 'MSc',                  field: 'International Public Policy', years: '2012–2013' },
-                        { institution: 'University of Reading',           credential: 'BA',                   field: 'Politics & International Relations', years: '2008–2011' },
-                      ].map((edu) => (
-                        <div key={edu.institution} className="rounded-lg border border-border-subtle bg-panel-highlight/20 p-3">
+                      {cv.education.map((edu) => (
+                        <div key={edu.institution + edu.credential} className="rounded-lg border border-border-subtle bg-panel-highlight/20 p-3">
                           <p className="text-sm font-semibold leading-snug">{edu.institution}</p>
-                          <p className="mt-0.5 text-xs text-text-dim">{edu.credential} · {edu.field}</p>
-                          <p className="mt-1 font-mono text-[10px] text-text-dim">{edu.years}</p>
+                          <p className="mt-0.5 text-xs text-text-dim">{edu.credential} · {edu.field_of_study}</p>
+                          <p className="mt-1 font-mono text-[10px] text-text-dim">{[edu.start_year, edu.end_year].filter(Boolean).join('–')}</p>
                         </div>
                       ))}
                     </div>
@@ -1055,27 +736,7 @@ export default function App() {
                   </div>
                 </div>
 
-                {explorerInspectorTab === 'code' ? (
-                  <pre aria-label="Definition" tabIndex={0} className="flex-1 overflow-auto p-4 font-mono text-xs leading-6">
-                    <code>{activeExplorerNode.codeSql ?? 'Definition unavailable'}</code>
-                  </pre>
-                ) : (
-                  <div className="flex-1 overflow-auto" tabIndex={0} aria-label="Preview results">
-                    {dbStatus === 'failed' ? (
-                      <div role="alert" className="p-4 text-sm">
-                        Could not load the database. Check your connection and try again.
-                        <button type="button" className="ml-2 text-primary underline" onClick={() => {
-                          setDbStatus('loading');
-                          setDbAttempt((n) => n + 1);
-                        }}>Retry</button>
-                      </div>
-                    ) : dbStatus === 'loading' ? (
-                      <p role="status" className="p-4 text-sm">Loading database…</p>
-                    ) : (
-                      <Preview key={activeExplorerNode.id} relation={activeExplorerNode.relationName} />
-                    )}
-                  </div>
-                )}
+                <Inspector key={activeExplorerNode.id} relation={activeExplorerNode.relationName} tab={explorerInspectorTab} />
               </div>
             </section>
           )}
@@ -1091,7 +752,7 @@ export default function App() {
                 </div>
                 <h2 className="text-xl font-bold">Export CV</h2>
                 <p className="mt-2 text-sm text-text-dim">
-                  Download a polished PDF version of this CV, or export the raw data powering this site.
+                  Download the PDF CV or view the full profile on LinkedIn.
                 </p>
                 <div className="mt-8 grid gap-3 sm:grid-cols-2">
                   {[

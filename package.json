@@ -4,7 +4,10 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "snapshots": "bash scripts/generate.sh",
+    "predev": "npm run snapshots",
     "dev": "vite",
+    "prebuild": "npm run snapshots",
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint .",
@@ -12,7 +15,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "check": "npm run lint && npm run typecheck && npm run test && npm run build"
+    "check": "npm run build && npm run lint && npm run typecheck && npm run test"
   },
   "dependencies": {
     "@duckdb/duckdb-wasm": "1.28.0",
