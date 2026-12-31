@@ -21,5 +21,5 @@
     }
   },
   "include": ["./**/*.ts", "./**/*.tsx", "./**/*.d.ts", "./vite-env.d.ts"],
-  "exclude": ["scripts/check-dashboard.ts", "dist", "node_modules", "components", "constants.ts"]
+  "exclude": ["scripts/check-dashboard.ts", "dist", "node_modules"]
 }
