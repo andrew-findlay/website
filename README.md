@@ -54,4 +54,4 @@ Prerequisites: Node.js 20+
 ## Notes
 - This implementation keeps DuckDB as the SQL engine/backend.
 - Dashboard widgets consume presentation contracts (`prs__dashboard_*`) only.
-- Saved query contracts are read-only; Explorer supports editable read-only SQL execution for ad-hoc inspection.
+- Explorer shows read-only source and model definitions under Code and up to 20 rows under Preview.

@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import MonacoEditor from '@monaco-editor/react';
 import {
   ArrowDownToLine,
   ArrowUpRight,
@@ -13,7 +12,6 @@ import {
   MapPin,
   Moon,
   Phone,
-  Play,
   Sun,
   Table2,
   TerminalSquare,
@@ -48,7 +46,7 @@ interface TimelineRow {
 type AppTab = 'dashboard' | 'data-explorer' | 'export';
 type ExplorerSection = 'warehouse' | 'file_explorer';
 type ExplorerKind = 'table' | 'view' | 'model';
-type ExplorerInspectorTab = 'code' | 'schema' | 'preview' | 'sql';
+type ExplorerInspectorTab = 'code' | 'preview';
 type ThemeMode = 'dark' | 'light';
 type ExplorerLayer = 'stg' | 'int' | 'mart';
 
@@ -61,8 +59,6 @@ interface ExplorerNode {
   kind: ExplorerKind;
   layer?: ExplorerLayer;
   codeSql?: string;
-  editorSql: string;
-  previewSql?: string;
 }
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -88,17 +84,6 @@ const LAYER_COLORS: Record<ExplorerLayer, string> = {
   int:  'text-orange-400',
   mart: 'text-emerald-400',
 };
-
-// Terminal boot messages — shown on first load
-const BOOT_MESSAGES = [
-  '> Initialising DuckDB-WASM runtime…',
-  '> Loading source tables: person, role, skill, education…',
-  '> Running stg__ staging models…',
-  '> Running int__ intermediate models…',
-  '> Running mart__ presentation layer…',
-  '> All models materialised. 6 roles · 19 skills · 5 projects',
-  '> Ready.',
-];
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -264,53 +249,38 @@ function SkillPill({ skill, category }: { skill: string; category: string }) {
   );
 }
 
-function BootTerminal({ onDone }: { onDone: () => void }) {
-  const [lines, setLines] = useState<string[]>([]);
-  const [done, setDone] = useState(false);
+function Preview({ relation }: { relation: string }) {
+  const [result, setResult] = useState<QueryResult | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    let i = 0;
-    const tick = () => {
-      if (i >= BOOT_MESSAGES.length) {
-        setTimeout(() => { setDone(true); setTimeout(onDone, 400); }, 300);
-        return;
-      }
-      setLines((prev) => [...prev, BOOT_MESSAGES[i]]);
-      i++;
-      setTimeout(tick, i === BOOT_MESSAGES.length ? 600 : 260);
-    };
-    setTimeout(tick, 200);
-  }, [onDone]);
+    let active = true;
+    // Only names from the static schema registry reach this query.
+    runQuery(`SELECT * FROM ${relation} LIMIT 20;`).then((rows) => {
+      if (!active) return;
+      if (rows.error) setFailed(true);
+      else setResult(rows);
+    }).catch(() => {
+      if (active) setFailed(true);
+    });
+    return () => { active = false; };
+  }, [relation, attempt]);
 
-  return (
-    <div className={`fixed inset-0 z-50 flex items-center justify-center bg-app-bg transition-opacity duration-500 ${done ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
-      <div className="w-full max-w-xl px-6">
-        <div className="mb-4 flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded border border-primary/50 bg-primary/10">
-            <TerminalSquare size={16} className="text-primary" />
-          </div>
-          <span className="font-mono text-base font-semibold text-text-main">CareerOS</span>
-          <span className="font-mono text-xs text-text-dim">v3.0 // Andrew Findlay</span>
-        </div>
-        <div className="rounded-lg border border-border-subtle bg-panel-bg p-5 font-mono text-xs">
-          {lines.map((line, idx) => (
-            <div key={idx} className={`leading-6 ${idx === lines.length - 1 ? 'text-text-main' : 'text-text-dim'}`}>
-              {line}
-              {idx === lines.length - 1 && !done && (
-                <span className="ml-0.5 inline-block h-3 w-1.5 animate-pulse bg-primary align-middle" />
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
+  if (failed) return (
+    <div role="alert" className="p-4 text-sm">
+      Could not load the preview. Check your connection and try again.
+      <button type="button" className="ml-2 text-primary underline" onClick={() => {
+        setFailed(false);
+        setAttempt((n) => n + 1);
+      }}>Retry</button>
     </div>
   );
+  if (!result) return <p role="status" className="p-4 text-sm">Loading preview…</p>;
+  return <ResultsPane result={result} />;
 }
 
 function ResultsPane({ result }: { result: QueryResult }) {
-  if (result.error) {
-    return <div className="p-4 font-mono text-xs text-red-400">{result.error}</div>;
-  }
   return (
     <div className="overflow-auto">
       <table className="w-full font-mono text-xs">
@@ -329,7 +299,7 @@ function ResultsPane({ result }: { result: QueryResult }) {
             <tr key={i} className={i % 2 === 0 ? 'bg-app-bg/30' : ''}>
               {result.columns.map((col) => (
                 <td key={col.key} className="border-b border-border-subtle/50 px-3 py-1.5 text-text-dim">
-                  {String(row[col.key] ?? '')}
+                  {row[col.key] != null && typeof row[col.key] === 'object' ? JSON.stringify(row[col.key]) : String(row[col.key] ?? '')}
                 </td>
               ))}
             </tr>
@@ -338,6 +308,7 @@ function ResultsPane({ result }: { result: QueryResult }) {
       </table>
       <div className="border-t border-border-subtle px-3 py-2 font-mono text-[10px] text-text-dim">
         {result.affectedRows} rows · {result.executionTime}
+        {result.affectedRows === 0 && ' · No rows to display'}
       </div>
     </div>
   );
@@ -355,8 +326,7 @@ const EXPLORER_NODES: ExplorerNode[] = (() => {
       description: t.description,
       section: 'warehouse' as const,
       kind: 'table' as const,
-      editorSql: `SELECT *\nFROM ${t.name}\nLIMIT 100;`,
-      previewSql: `SELECT * FROM ${t.name} LIMIT 20;`,
+      codeSql: INIT_SQL.find((sql) => sql.trimStart().startsWith(`CREATE TABLE ${t.name} (`))?.trim(),
     }));
 
   const modelFiles = SCHEMA_TABLES
@@ -373,8 +343,6 @@ const EXPLORER_NODES: ExplorerNode[] = (() => {
         kind: 'model' as const,
         layer,
         codeSql: createViewSql ? extractModelSql(createViewSql) : undefined,
-        editorSql: `SELECT *\nFROM ${t.name}\nLIMIT 100;`,
-        previewSql: `SELECT * FROM ${t.name} LIMIT 20;`,
       };
     });
 
@@ -563,8 +531,8 @@ const DASHBOARD_FALLBACK = {
 // ─── Main App ─────────────────────────────────────────────────────────────────
 
 export default function App() {
-  const [booted, setBooted] = useState(false);
-  const [dbReady, setDbReady] = useState(false);
+  const [dbStatus, setDbStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [dbAttempt, setDbAttempt] = useState(0);
   const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
     try { return (localStorage.getItem(THEME_STORAGE_KEY) as ThemeMode) ?? 'dark'; } catch { return 'dark'; }
@@ -572,12 +540,7 @@ export default function App() {
   const [showPreHistory, setShowPreHistory] = useState(false);
   const [explorerSearch, setExplorerSearch] = useState('');
   const [activeExplorerNode, setActiveExplorerNode] = useState<ExplorerNode>(DEFAULT_EXPLORER_NODE);
-  const [explorerInspectorTab, setExplorerInspectorTab] = useState<ExplorerInspectorTab>('schema');
-  const [editorSql, setEditorSql] = useState(DEFAULT_EXPLORER_NODE.editorSql);
-  const [editorResult, setEditorResult] = useState<QueryResult | null>(null);
-  const [editorRunning, setEditorRunning] = useState(false);
-  const [schemaResult, setSchemaResult] = useState<QueryResult | null>(null);
-  const [previewResult, setPreviewResult] = useState<QueryResult | null>(null);
+  const [explorerInspectorTab, setExplorerInspectorTab] = useState<ExplorerInspectorTab>('code');
   const [queryResults, setQueryResults] = useState<QueryResultsMap>({});
 
   // ── Theme ──
@@ -588,11 +551,12 @@ export default function App() {
 
   // ── DB init + saved queries ──
   useEffect(() => {
-    if (!booted) return;
+    let active = true;
     (async () => {
       try {
         await initDB();
-        setDbReady(true);
+        if (!active) return;
+        setDbStatus('ready');
         const queryIds: QueryId[] = ['profile_overview', 'experience_timeline', 'skills_matrix', 'education_history', 'projects_showcase', 'master_cv'];
         const results = await Promise.allSettled(queryIds.map((id) => executeSavedQuery(id)));
         const map: QueryResultsMap = {};
@@ -601,23 +565,14 @@ export default function App() {
             map[queryIds[i]] = r.value.result;
           }
         });
-        setQueryResults(map);
+        if (active) setQueryResults(map);
       } catch (err) {
+        if (active) setDbStatus('failed');
         console.error('DB init failed:', err);
       }
     })();
-  }, [booted]);
-
-  // ── Auto-load schema / preview when inspector tab changes ──
-  useEffect(() => {
-    if (!dbReady || schemaResult || explorerInspectorTab !== 'schema') return;
-    runQuery(`DESCRIBE ${activeExplorerNode.relationName};`).then(setSchemaResult);
-  }, [explorerInspectorTab, activeExplorerNode, dbReady, schemaResult]);
-
-  useEffect(() => {
-    if (!dbReady || previewResult || explorerInspectorTab !== 'preview') return;
-    runQuery(activeExplorerNode.previewSql ?? `SELECT * FROM ${activeExplorerNode.relationName} LIMIT 20;`).then(setPreviewResult);
-  }, [explorerInspectorTab, activeExplorerNode, dbReady, previewResult]);
+    return () => { active = false; };
+  }, [dbAttempt]);
 
   // ── Dashboard data extraction ──
   const profileData = useMemo(() => {
@@ -728,30 +683,12 @@ export default function App() {
 
   function selectNode(node: ExplorerNode) {
     setActiveExplorerNode(node);
-    setEditorSql(node.editorSql);
-    setEditorResult(null);
-    setSchemaResult(null);
-    setPreviewResult(null);
-    setExplorerInspectorTab(node.section === 'file_explorer' ? 'code' : 'schema');
-  }
-
-  async function runEditorQuery() {
-    if (!dbReady) return;
-    setEditorRunning(true);
-    try {
-      const result = await runQuery(editorSql);
-      setEditorResult(result);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setEditorRunning(false);
-    }
+    setExplorerInspectorTab('code');
   }
 
   // ─── Render ────────────────────────────────────────────────────────────────
   return (
     <>
-      {!booted && <BootTerminal onDone={() => setBooted(true)} />}
 
       <div className="min-h-screen bg-app-bg text-text-main">
         {/* ── Dot-grid background ── */}
@@ -762,7 +699,7 @@ export default function App() {
 
         {/* ── Header ── */}
         <header className="sticky top-0 z-30 border-b border-border-subtle/80 bg-app-bg/95 backdrop-blur">
-          <div className="mx-auto flex h-14 w-full max-w-[1400px] items-center justify-between px-4 md:px-6">
+          <div className="mx-auto flex w-full max-w-[1400px] flex-wrap items-center justify-between gap-2 px-4 py-2 lg:h-14 lg:flex-nowrap md:px-6">
             {/* Brand */}
             <div className="flex items-center gap-2">
               <div className="flex h-6 w-6 items-center justify-center rounded border border-primary/50 bg-primary/10">
@@ -773,13 +710,13 @@ export default function App() {
             </div>
 
             {/* Nav */}
-            <nav className="flex items-center gap-1 rounded-lg border border-border-subtle bg-panel-bg/70 p-1">
+            <nav className="order-last flex w-full justify-center lg:order-none lg:w-auto items-center gap-1 rounded-lg border border-border-subtle bg-panel-bg/70 p-1">
               {APP_TABS.map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`rounded-md px-3 py-1.5 text-sm transition ${
+                  className={`rounded-md px-2 sm:px-3 py-1.5 text-sm transition ${
                     activeTab === tab.id
                       ? 'bg-panel-highlight text-text-main shadow-[inset_0_0_0_1px_rgba(60,131,246,0.4)]'
                       : 'text-text-dim hover:text-text-main'
@@ -792,7 +729,7 @@ export default function App() {
 
             {/* Controls */}
             <div className="flex items-center gap-2">
-              {dbReady && (
+              {dbStatus === 'ready' && (
                 <span className="hidden items-center gap-1.5 rounded border border-emerald-900/50 bg-emerald-950/50 px-2 py-1 font-mono text-[10px] text-emerald-400 sm:flex">
                   <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
                   DB ready
@@ -1034,13 +971,14 @@ export default function App() {
               DATA EXPLORER TAB
           ══════════════════════════════════════════ */}
           {activeTab === 'data-explorer' && (
-            <section className="flex h-[calc(100vh-8rem)] gap-4 overflow-hidden rounded-xl border border-border-subtle bg-panel-bg/60">
+            <section className="flex h-[calc(100dvh-10rem)] min-h-[500px] flex-col md:flex-row lg:h-[calc(100vh-8rem)] overflow-hidden rounded-xl border border-border-subtle bg-panel-bg/60">
 
               {/* Left sidebar: object browser */}
-              <aside className="flex w-64 shrink-0 flex-col border-r border-border-subtle">
+              <aside className="flex h-44 md:h-auto md:w-64 shrink-0 flex-col border-b md:border-b-0 md:border-r border-border-subtle">
                 <div className="p-3">
                   <input
                     type="search"
+                    aria-label="Search tables and models"
                     placeholder="Search tables & models…"
                     value={explorerSearch}
                     onChange={(e) => setExplorerSearch(e.target.value)}
@@ -1094,94 +1032,49 @@ export default function App() {
                 </div>
               </aside>
 
-              {/* Main panel: editor + inspector */}
-              <div className="flex flex-1 flex-col overflow-hidden">
-                {/* Object header */}
-                <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-4 py-3 [overflow-wrap:anywhere]">
                   <div>
                     <p className="font-mono text-sm font-semibold">{activeExplorerNode.name}</p>
                     <p className="mt-0.5 text-xs text-text-dim">{activeExplorerNode.description}</p>
                   </div>
                   <div className="flex gap-1">
-                    {(activeExplorerNode.section === 'file_explorer'
-                      ? ['code', 'preview', 'sql'] as ExplorerInspectorTab[]
-                      : ['schema', 'preview', 'sql'] as ExplorerInspectorTab[]
-                    ).map((t) => (
+                    {(['code', 'preview'] as const).map((t) => (
                       <button
                         key={t}
                         type="button"
+                        aria-pressed={explorerInspectorTab === t}
                         onClick={() => setExplorerInspectorTab(t)}
                         className={`rounded px-3 py-1.5 font-mono text-xs transition ${
                           explorerInspectorTab === t ? 'bg-primary/15 text-primary' : 'text-text-dim hover:text-text-main'
                         }`}
                       >
-                        {t}
+                        {t === 'code' ? 'Code' : 'Preview'}
                       </button>
                     ))}
                   </div>
                 </div>
 
-                {/* code tab: dbt model SQL, read-only */}
-                {explorerInspectorTab === 'code' && (
-                  <div className="relative flex-1 overflow-hidden">
-                    <MonacoEditor
-                      height="100%"
-                      language="sql"
-                      theme={themeMode === 'dark' ? 'vs-dark' : 'vs'}
-                      value={activeExplorerNode.codeSql ?? '-- Model definition not available'}
-                      options={{ fontSize: 12, minimap: { enabled: false }, lineNumbers: 'on', scrollBeyondLastLine: false, padding: { top: 12 }, readOnly: true }}
-                    />
-                  </div>
-                )}
-
-                {/* schema tab: DESCRIBE results */}
-                {explorerInspectorTab === 'schema' && (
-                  <div className="flex-1 overflow-auto">
-                    {schemaResult
-                      ? <ResultsPane result={schemaResult} />
-                      : <div className="flex h-full items-center justify-center font-mono text-xs text-text-dim">{dbReady ? 'Loading schema…' : 'Waiting for DB…'}</div>
-                    }
-                  </div>
-                )}
-
-                {/* preview tab: SELECT * LIMIT 20 */}
-                {explorerInspectorTab === 'preview' && (
-                  <div className="flex-1 overflow-auto">
-                    {previewResult
-                      ? <ResultsPane result={previewResult} />
-                      : <div className="flex h-full items-center justify-center font-mono text-xs text-text-dim">{dbReady ? 'Loading preview…' : 'Waiting for DB…'}</div>
-                    }
-                  </div>
-                )}
-
-                {/* sql tab: ad-hoc editor */}
-                {explorerInspectorTab === 'sql' && (
-                  <>
-                    <div className="relative flex-1 overflow-hidden border-b border-border-subtle">
-                      <MonacoEditor
-                        height="100%"
-                        language="sql"
-                        theme={themeMode === 'dark' ? 'vs-dark' : 'vs'}
-                        value={editorSql}
-                        onChange={(v) => setEditorSql(v ?? '')}
-                        options={{ fontSize: 12, minimap: { enabled: false }, lineNumbers: 'on', scrollBeyondLastLine: false, padding: { top: 12 } }}
-                      />
-                      <button
-                        type="button"
-                        onClick={runEditorQuery}
-                        disabled={editorRunning || !dbReady}
-                        className="absolute bottom-4 right-4 z-10 flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white shadow-lg transition hover:bg-blue-500 disabled:opacity-50"
-                      >
-                        <Play size={14} />
-                        {editorRunning ? 'Running…' : 'Run Query'}
-                      </button>
-                    </div>
-                    {editorResult && (
-                      <div className="max-h-56">
-                        <ResultsPane result={editorResult} />
+                {explorerInspectorTab === 'code' ? (
+                  <pre aria-label="Definition" tabIndex={0} className="flex-1 overflow-auto p-4 font-mono text-xs leading-6">
+                    <code>{activeExplorerNode.codeSql ?? 'Definition unavailable'}</code>
+                  </pre>
+                ) : (
+                  <div className="flex-1 overflow-auto" tabIndex={0} aria-label="Preview results">
+                    {dbStatus === 'failed' ? (
+                      <div role="alert" className="p-4 text-sm">
+                        Could not load the database. Check your connection and try again.
+                        <button type="button" className="ml-2 text-primary underline" onClick={() => {
+                          setDbStatus('loading');
+                          setDbAttempt((n) => n + 1);
+                        }}>Retry</button>
                       </div>
+                    ) : dbStatus === 'loading' ? (
+                      <p role="status" className="p-4 text-sm">Loading database…</p>
+                    ) : (
+                      <Preview key={activeExplorerNode.id} relation={activeExplorerNode.relationName} />
                     )}
-                  </>
+                  </div>
                 )}
               </div>
             </section>

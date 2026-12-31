@@ -19,7 +19,7 @@ export const INIT_SQL: string[] = [
     summary        VARCHAR NOT NULL,
     location       VARCHAR NOT NULL,
     source         VARCHAR NOT NULL DEFAULT 'cv',
-    updated_at     TIMESTAMP NOT NULL
+    updated_at     TIMESTAMP
   );`,
 
   `CREATE TABLE contact_method (
