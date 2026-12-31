@@ -67,3 +67,19 @@ day-to-day updates:
 | Add a project                   | `seeds/project.csv`     |
 
 After editing, run `dbt seed && dbt run` to rebuild.
+
+## Candidate website snapshots
+
+Use the Python version in `.python-version` with a fresh virtual environment.
+From the repository root, install `requirements.txt` and run
+`python scripts/build-snapshots.py`. The command copies only the inputs to a
+temporary project, runs seed, run and test in order, and writes the dashboard,
+index and up to 20 ordered rows per relation to `.snapshots/`. The temporary
+database and build metadata stay out of the website. The current UI is unchanged.
+
+For a repeatability check, install Node dependencies with `npm ci`, then run
+`bash scripts/check-snapshots.sh`. It uses the same reference date for both
+builds, compares the JSON and type-checks the dashboard. For a normal build
+the reference date defaults to today. Review any public schema changes explicitly
+in `scripts/public-schema.json`, including fields inside lists and structs.
+Model SQL is included as readable source, so keep secrets out of comments too.
