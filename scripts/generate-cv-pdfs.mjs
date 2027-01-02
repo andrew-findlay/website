@@ -36,48 +36,49 @@ Font.registerHyphenationCallback(word => [word]);
 
 const skillGroups = Map.groupBy(cv.skills, ({ category }) => category);
 
-function createStyles(editorial) {
-  const accent = editorial ? '#A3301D' : '#111111';
+function createStyles() {
+  const accent = '#A3301D';
   return StyleSheet.create({
     page: {
-      backgroundColor: editorial ? '#FAF6ED' : '#FFFFFF',
+      backgroundColor: '#FAF6ED',
       color: '#161412',
       fontFamily: 'Helvetica',
-      fontSize: editorial ? 9.7 : 10.5,
-      lineHeight: editorial ? 1.26 : 1.18,
-      paddingTop: editorial ? 42 : 38,
-      paddingHorizontal: editorial ? 43 : 38,
-      paddingBottom: editorial ? 47 : 38,
+      fontSize: 9.7,
+      lineHeight: 1.26,
+      paddingTop: 42,
+      paddingHorizontal: 43,
+      paddingBottom: 47,
     },
     name: {
-      fontFamily: editorial ? 'Times-Roman' : 'Helvetica-Bold',
-      fontSize: editorial ? 44 : 27,
+      fontFamily: 'Times-Roman',
+      fontSize: 44,
       lineHeight: 1.05,
       marginBottom: 5,
     },
     headline: {
-      fontSize: editorial ? 13 : 12,
+      fontSize: 13,
       color: accent,
       marginBottom: 8,
     },
-    contact: { fontSize: editorial ? 8.5 : 10, marginBottom: 3 },
-    link: { color: '#161412', textDecoration: editorial ? 'none' : 'underline' },
+    contact: { fontSize: 8.5, marginBottom: 3 },
+    link: { color: '#161412', textDecoration: 'none' },
+    socialLink: { color: accent, textDecoration: 'underline' },
     intro: { marginTop: 11 },
     sectionTitle: {
-      borderTopWidth: editorial ? 0.8 : 0,
+      borderTopWidth: 0.8,
       borderTopColor: accent,
-      paddingTop: editorial ? 6 : 0,
+      paddingTop: 6,
       color: accent,
       fontFamily: 'Helvetica-Bold',
-      fontSize: editorial ? 10 : 13,
-      letterSpacing: editorial ? 1.3 : 0,
-      marginTop: editorial ? 14 : 13,
+      fontSize: 10,
+      letterSpacing: 1.3,
+      marginTop: 14,
       marginBottom: 6,
-      textTransform: editorial ? 'uppercase' : 'none',
+      textTransform: 'uppercase',
     },
-    role: { marginBottom: editorial ? 11 : 9 },
-    roleTitle: { fontFamily: 'Helvetica-Bold', fontSize: editorial ? 11 : 11.5 },
-    dates: { fontSize: editorial ? 8.5 : 9.5, marginTop: 1, marginBottom: 3 },
+    role: { marginBottom: 11 },
+    roleTitle: { fontFamily: 'Helvetica-Bold', fontSize: 11 },
+    dates: { fontSize: 8.5, marginTop: 1, marginBottom: 3 },
     bullet: { marginTop: 2, paddingLeft: 10, textIndent: -10 },
     detail: { marginBottom: 4 },
     strong: { fontFamily: 'Helvetica-Bold' },
@@ -103,8 +104,8 @@ function createStyles(editorial) {
   });
 }
 
-function createCv(editorial) {
-  const styles = createStyles(editorial);
+function createCv() {
+  const styles = createStyles();
 
   function section(title) {
     return h(Text, { style: styles.sectionTitle, minPresenceAhead: 32 }, title);
@@ -116,8 +117,8 @@ function createCv(editorial) {
 
   const contacts = cv.contact_methods.map((contact, index) =>
     contactText(contact.value, contactLink(contact), index));
-  const profiles = cv.social_profiles.map(({ url }, index) =>
-    contactText(editorial ? url.replace(/^https?:\/\//i, '').replace(/\/$/, '') : url, url, index));
+  const profiles = cv.social_profiles.map(({ platform, url }) =>
+    h(Link, { key: platform, src: url, style: styles.socialLink }, platform));
 
   function contactRow(values) {
     return h(Text, { style: styles.contact },
@@ -158,42 +159,29 @@ function createCv(editorial) {
 
   function page(...content) {
     return h(Page, { size: 'A4', style: styles.page }, ...content,
-      editorial && h(Text, { style: styles.footer, fixed: true,
+      h(Text, { style: styles.footer, fixed: true,
         render: ({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}` }));
   }
 
-  const pages = editorial
-    ? [
-      page(header, section('Experience'), cv.experience.slice(0, 3).map(role)),
-      page(h(Text, { style: styles.runningHead }, cv.person.name),
-        section('Experience continued'), cv.experience.slice(3).map(role), skills, education, certifications),
-    ]
-    : [page(header, section('Experience'), cv.experience.map(role), skills, education, certifications)];
-
   return h(Document, {
-    title: `${cv.person.name} — ${editorial ? 'CV' : 'Plain CV'}`,
+    title: `${cv.person.name} — CV`,
     author: cv.person.name,
     language: 'en-GB',
     creationDate: new Date(0),
-  }, ...pages);
+  },
+  page(header, section('Experience'), cv.experience.slice(0, 3).map(role)),
+  page(h(Text, { style: styles.runningHead }, cv.person.name),
+    section('Experience continued'), cv.experience.slice(3).map(role), skills, education, certifications));
 }
 
-const files = [
-  { name: 'Andrew-Findlay-CV.pdf', editorial: true, minimum: 2, maximum: 2 },
-  { name: 'Andrew-Findlay-CV-Plain.pdf', editorial: false, minimum: 1, maximum: 3 },
-];
+const pdf = await renderToBuffer(createCv());
+// The renderer writes page dictionaries and media boxes outside compressed streams.
+const source = pdf.toString('latin1');
+const pages = [...source.matchAll(/\/Type\s*\/Page\s+\/Parent\s+[^\n]+\s+\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/g)];
+if (!source.startsWith('%PDF-') || pages.length !== 2 ||
+  pages.some(([, width, height]) => Math.abs(Number(width) - 595.28) > 0.01 ||
+    Math.abs(Number(height) - 841.89) > 0.01)) {
+  throw new Error(`CV must have two A4 pages, found ${pages.length}`);
+}
 
-const rendered = await Promise.all(files.map(async ({ name, editorial, minimum, maximum }) => {
-  const pdf = await renderToBuffer(createCv(editorial));
-  // The renderer writes page dictionaries and media boxes outside compressed streams.
-  const source = pdf.toString('latin1');
-  const pages = [...source.matchAll(/\/Type\s*\/Page\s+\/Parent\s+[^\n]+\s+\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/g)];
-  if (!source.startsWith('%PDF-') || pages.length < minimum || pages.length > maximum ||
-    pages.some(([, width, height]) => Math.abs(Number(width) - 595.28) > 0.01 ||
-      Math.abs(Number(height) - 841.89) > 0.01)) {
-    throw new Error(`${name} must have ${minimum === maximum ? minimum : `${minimum}–${maximum}`} A4 pages; found ${pages.length}`);
-  }
-  return { name, pdf };
-}));
-
-await Promise.all(rendered.map(({ name, pdf }) => writeFile(new URL(name, output), pdf)));
+await writeFile(new URL('Andrew-Findlay-CV.pdf', output), pdf);

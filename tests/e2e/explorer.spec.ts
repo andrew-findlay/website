@@ -131,7 +131,7 @@ test('the dashboard shortcut opens the diagram on narrow screens', async ({ page
   await page.setViewportSize({ width: 320, height: 720 });
   await page.goto('/');
   const profileName = await page.getByRole('heading', { level: 1 }).innerText();
-  await page.getByRole('button', { name: 'Explore the data' }).click();
+  await page.getByRole('button', { name: 'Explore the data model' }).click();
   await expect(page.getByRole('heading', { name: profileName.replace(/\s+/g, ' ').replace(/\.$/, '').trim() })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });

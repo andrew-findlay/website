@@ -47,6 +47,7 @@ address { font-style: normal; flex-wrap: wrap; font-size: .9rem; gap: .7rem 1.3r
 .portrait em::before { content: '\A'; white-space: pre; }
 .portrait h1 span,li::marker,.role-tools { color: var(--color-primary); }
 .intro { max-width: 36ch; font-size: clamp(1.1rem,1.55vw,1.5rem); letter-spacing: -.03em; line-height: 1.42; text-wrap: pretty; }
+.model-note { margin-top: 1.2rem; max-width: 45ch; font-size: .96rem; line-height: 1.5; }
 .text-link { margin: .85rem 0 1.75rem; font-size: .94rem; }
 .print { justify-self: center; width: 73%; position: relative; background: #e7dfd2; }
 .print::after { content: ''; position: absolute; top: -12px; right: -12px; width: 40%; height: 32%; border-top: 1px solid var(--color-primary); border-right: 1px solid var(--color-primary); }
@@ -100,4 +101,3 @@ summary:hover strong { color: var(--color-primary); }
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
-.downloads a { display: inline-block; margin-right: 1.5rem; }

@@ -26,7 +26,7 @@ export default function CvOverview({ open }: Props) {
     <section className="cv-overview" aria-labelledby="cv-heading">
       <div className="cv-intro">
         <h1 tabIndex={-1} id="cv-heading"><ProfileName /></h1>
-        <p>Each branch feeds into the same dbt model that builds this website and both versions of my CV.</p>
+        <p>Each branch feeds into the same dbt model that builds this website and my CV.</p>
         <button id="cv-browse" onClick={() => open(null)}>Browse all {relations.length} tables and models <span aria-hidden="true">↗</span></button>
       </div>
       <div>

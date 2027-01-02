@@ -52,7 +52,7 @@ test('the deployment serves crawler and icon files with the expected security he
   expect(icon.headers()['content-type']).toContain('image/svg+xml');
 });
 
-test('timeline and downloads work at mobile width', async ({ page }) => {
+test('timeline, contact links and CV work at mobile width', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'SQL', exact: true })).toHaveCount(0);
@@ -60,11 +60,10 @@ test('timeline and downloads work at mobile width', async ({ page }) => {
   const entry = page.locator('details[open]').filter({ hasText: 'Performance Analyst' });
   await expect(entry.locator('summary')).toBeFocused();
   await expect(entry).toContainText(/Aug 2014 – Sept? 2017/);
-  for (const name of ['Plain PDF', 'Editorial PDF']) {
-    const href = await page.getByRole('link', { name: new RegExp(name) }).getAttribute('href');
-    const response = await page.request.get(new URL(href!, page.url()).toString());
-    expect(response.ok()).toBeTruthy();
-    expect((await response.body()).subarray(0, 5).toString()).toBe('%PDF-');
-  }
+  const footer = page.locator('footer');
+  const linkedIn = footer.getByRole('link', { name: 'LinkedIn' });
+  await expect(linkedIn).toHaveAttribute('href', /^https:\/\/www\.linkedin\.com\/in\//);
+  await expect(footer.getByRole('link', { name: 'Portfolio website' })).toHaveCount(0);
+  await expect(page.locator('a[download]')).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });

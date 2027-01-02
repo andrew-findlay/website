@@ -34,10 +34,10 @@ directory, then writes the dashboard and Explorer snapshots to the ignored
 See [the dbt project guide](dbt_project/README.md) for the seed map and model
 workflow.
 
-The site generates editorial and plain A4 CVs from the same dashboard
+The site generates a two-page A4 CV from the same dashboard
 snapshot before starting Vite or building for release. To rebuild just
-the PDFs from an existing snapshot, run `npm run pdf`. The outputs in
-`static/` are ignored by Git. Review both editions for pagination and
+the PDF from an existing snapshot, run `npm run pdf`. The output in
+`static/` is ignored by Git. Review the PDF for pagination and
 readability after content changes. The previous PDF in docs/assets is
 archival and is no longer served.
 
@@ -58,8 +58,8 @@ Playwright tests on pull requests and configured branch pushes.
 ## Release
 
 Before releasing, run the checks above and inspect the production build with
-`npm run preview`. Review the updated seed data and both generated
-PDF downloads before release. The repository CI verifies the
+`npm run preview`. Review the updated seed data and the generated
+PDF download before release. The repository CI verifies the
 build and tests; hosting and production deployment are managed by the
 Vercel project. Production tracks `initial-commit`.
 
