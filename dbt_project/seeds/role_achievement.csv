@@ -1,9 +1,11 @@
 id,role_id,achievement_text,display_order
-1,1,Implemented modern data stack engagements from discovery to serving covering ingestion transformation and BI layers.,1
-2,1,Built AI-powered summarisation pipelines using BigQuery ML with LLM calls orchestrated through dbt.,2
-3,1,Optimised dbt models across BigQuery Snowflake and Microsoft Fabric to improve performance and reduce costs.,3
-4,1,Reviewed incremental model designs for large event datasets reducing identity resolution complexity.,4
-5,1,Designed automated client data submission workflows with validation error classification and bulk transformation.,5
+1,1,"Designed and implemented modern data platforms across Snowflake, BigQuery and Microsoft Fabric, advising clients on technology selection, architecture and engineering practices.",1
+5,1,"Developed complex analytical models covering marketing attribution, customer segmentation, product adoption and financial reporting.",2
+2,1,"Built production AI pipelines for document extraction, summarisation, classification and deduplication using Gemini, Claude and dbt.",3
+4,1,"Developed approaches to entity resolution and identity matching across disparate data sources, achieving approximately 99% user-to-account matching on a marketing attribution project.",4
+3,1,"Improved the performance, reliability and cost efficiency of data pipelines through incremental modelling, query optimisation, automated testing and monitoring.",5
+30,1,"Worked directly with business and technical stakeholders to define requirements, agree metric definitions and deliver maintainable data products.",6
+31,1,"Authored company-wide dbt development standards and contributed to knowledge sharing, technical reviews and engineering best practices.",7
 6,2,Introduced pull-request and review templates for dbt Cloud and Looker workflows improving governance and code quality.,1
 7,2,Implemented slim CI checks for all dbt pull requests reducing production defects.,2
 8,2,Co-led Snowflake warehouse segmentation for different Looker user groups reducing query queueing at stable cost.,3
