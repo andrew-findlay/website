@@ -9,40 +9,14 @@
   font-size: clamp(2.25rem, 5vw, 3.75rem);
   font-weight: 400;
   line-height: 1.05;
-  margin: 0 0 0.75rem;
-}
-
-.career-timeline__filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: clamp(0.75rem, 2.8vw, 1.5rem);
-  border-top: 1px solid var(--color-text-main);
-  padding: 0.75rem 0 1.25rem;
-}
-
-.career-timeline__filters > span {
-  font-family: var(--display), Georgia, serif;
-  font-size: 1.625rem;
-  font-style: italic;
+  margin: 0 0 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--color-text-main);
 }
 
 .career-timeline button {
   color: inherit;
   cursor: pointer;
-}
-
-.career-timeline__filters button {
-  min-height: 2rem;
-  padding: 0.125rem 0;
-  font-size: 0.875rem;
-}
-
-.career-timeline__filters button[aria-pressed="true"],
-.career-timeline__filters button:hover {
-  color: var(--color-primary);
-  text-decoration: underline;
-  text-underline-offset: 0.375rem;
 }
 
 .career-timeline button:focus-visible {
@@ -127,15 +101,6 @@
   width: var(--bar-width);
   top: 50%;
   transform: translateY(-50%);
-  height: 0.375rem;
-  background: var(--color-text-dim);
-}
-
-.career-timeline__role[data-matches="false"] .career-timeline__bar {
-  opacity: 0.6;
-}
-
-.career-timeline__role[data-matches="true"] .career-timeline__bar {
   height: 0.75rem;
   background: var(--color-primary);
 }
@@ -145,29 +110,9 @@
   text-underline-offset: 0.2em;
 }
 
-.career-timeline__status {
-  margin: 0.625rem 0 0;
-  font-size: 0.875rem;
-  color: var(--color-text-dim);
-}
-
-.career-timeline__sr-only {
-  position: absolute;
-  clip-path: inset(50%);
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
 @media (max-width: 640px) {
   .career-timeline {
     --timeline-label-width: 42%;
-  }
-
-  .career-timeline__filters > span {
-    width: 100%;
-    font-size: 1.375rem;
   }
 
   .career-timeline__axis {

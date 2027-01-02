@@ -55,7 +55,7 @@ test('the deployment serves crawler and icon files with the expected security he
 test('timeline and downloads work at mobile width', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'SQL', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'SQL', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: /Start Up Loans.*Performance Analyst/ }).press('Enter');
   const entry = page.locator('details[open]').filter({ hasText: 'Performance Analyst' });
   await expect(entry.locator('summary')).toBeFocused();

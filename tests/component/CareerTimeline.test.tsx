@@ -40,23 +40,12 @@ describe('CareerTimeline', () => {
     expect(parseFloat(earliestBar.style.getPropertyValue('--bar-width'))).toBeCloseTo(100 * 38 / timelineMonths);
   });
 
-  it('highlights roles with a recorded skill while keeping the full timeline available', () => {
+  it('keeps the timeline focused on roles and dates', () => {
     renderTimeline();
-    const filters = screen.getByRole('group', { name: 'Where I’ve used' });
-    const snowflake = within(filters).getByRole('button', { name: 'Snowflake' });
-
-    expect(within(filters).getByRole('button', { name: 'dbt Core' })).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(snowflake);
-
-    expect(snowflake).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('status')).toHaveTextContent('Snowflake in 2 of 6 roles');
-    expect(screen.getByRole('button', { name: /Tasman Analytics.*Used Snowflake/ })).toHaveAttribute('data-matches', 'true');
-    expect(screen.getByRole('button', { name: /Performance Analyst.*No recorded use of Snowflake/ })).toHaveAttribute('data-matches', 'false');
-
-    fireEvent.click(snowflake);
-
-    expect(snowflake).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByRole('status')).toHaveTextContent('All 6 roles');
+    const timeline = within(screen.getByRole('region', { name: 'Career paths' }));
+    expect(timeline.getAllByRole('button')).toHaveLength(dashboard.experience.length);
+    expect(timeline.queryByRole('status')).not.toBeInTheDocument();
+    expect(timeline.queryByText('Where I’ve used')).not.toBeInTheDocument();
   });
 
   it('opens, scrolls to, and focuses the corresponding experience detail', () => {
