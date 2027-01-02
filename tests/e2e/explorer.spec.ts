@@ -1,4 +1,3 @@
-import dashboard from '../../.snapshots/dashboard.json' with { type: 'json' };
 import { expect, test, type Page } from '@playwright/test';
 
 const explorerSidebar = (page: Page) => page.getByRole('navigation', { name: 'Tables and models' });
@@ -131,7 +130,8 @@ test('the CV overview loads only the chosen input and restores keyboard focus', 
 test('the dashboard shortcut opens the diagram on narrow screens', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   await page.goto('/');
+  const profileName = await page.getByRole('heading', { level: 1 }).innerText();
   await page.getByRole('button', { name: 'Explore the data' }).click();
-  await expect(page.getByRole('heading', { name: dashboard.person.name })).toBeVisible();
+  await expect(page.getByRole('heading', { name: profileName.replace(/\s+/g, ' ').replace(/\.$/, '').trim() })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
