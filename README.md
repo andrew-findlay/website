@@ -59,3 +59,14 @@ Before releasing, run the checks above and inspect the production build with
 separately reviewed PDF where applicable. The repository CI verifies the
 build and tests; hosting and production deployment are managed by the
 Vercel project. Production tracks `initial-commit`.
+
+## Maintenance
+
+Pull requests run CI and dependency review. CI runs again on pushes to
+`initial-commit` and can be started manually. The snapshot job also
+checks that dbt rejects an orphaned role reference in a temporary copy.
+
+Dependabot checks npm on Mondays, Python on Tuesdays and GitHub Actions
+on Wednesdays at 09:00 London time. Minor and patch updates are grouped
+by ecosystem. Review major updates separately and check the preview
+before merging. Automatic merging is off.
