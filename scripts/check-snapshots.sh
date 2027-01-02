@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+python scripts/test-snapshot-lineage.py
 build() {
   python scripts/build-snapshots.py --as-of 2026-12-01
 }
