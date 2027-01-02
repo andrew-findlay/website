@@ -1,5 +1,11 @@
 @import "tailwindcss";
-@import "@fontsource-variable/inter";
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2");
+}
 
 @theme {
   --font-sans: "Inter Variable", "Segoe UI", sans-serif;
