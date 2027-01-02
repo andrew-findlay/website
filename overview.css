@@ -1,0 +1,60 @@
+.cv-overview {
+  --accent: #ff926e;
+  --display: 'Instrument Serif', Georgia, serif;
+  display: grid;
+  align-items: center;
+  gap: clamp(2rem, 6vw, 7rem);
+  padding: clamp(2rem, 7vw, 6rem) 4%;
+  color: var(--color-text-main);
+}
+[data-theme='light'] #root:has(.cv-overview) {
+  --color-app-bg: #f7f4eb;
+  --color-text-main: #26251f;
+  --color-primary: #ac341b;
+  --color-border-subtle: #cbc6b9;
+  --color-panel-bg: #eee8da;
+  --color-panel-highlight: #e9e1d3;
+}
+[data-theme='light'] .cv-overview { --accent: #ac341b; }
+.cv-overview button { cursor: pointer; }
+.cv-overview button:focus-visible { outline-offset: 3px; }
+.cv-intro h1 {
+  font: clamp(3.6rem, 8vw, 8rem)/.98 var(--display);
+  letter-spacing: -.04em;
+}
+.cv-intro em { white-space: nowrap; }
+.cv-intro p { max-width: 36ch; margin: 1.5rem 0; line-height: 1.6; }
+.cv-intro button { font-size: .9rem; color: var(--accent); text-decoration: underline; text-underline-offset: .3em; }
+.cv-map {
+  display: grid;
+  grid-template-columns: 1fr 24%;
+  align-items: center;
+  font: clamp(1.45rem, 2.5vw, 2.35rem)/1.12 var(--display);
+}
+.cv-map div button {
+  display: grid;
+  grid-template-columns: 55% 45%;
+  width: 100%;
+  height: clamp(3rem, 5vw, 4.25rem);
+  align-items: center;
+  text-align: left;
+}
+.cv-map span { display: flex; align-items: center; gap: .4em; overflow-wrap: anywhere; }
+.cv-map span::after { content: ''; flex: 1; border-top: 1px solid var(--accent); }
+.cv-map svg { width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.cv-map path { stroke: var(--accent); vector-effect: non-scaling-stroke; fill: none; transition: stroke-width .16s; }
+.cv-map button:is(:hover,:focus-visible) path { stroke-width: 4; }
+.cv-map button:is(:hover,:focus-visible) span { color: var(--accent); }
+.cv-output { background: var(--accent); color: #171412; border-radius: 50%; aspect-ratio: 1; }
+[data-theme='light'] .cv-output { color: white; }
+.cv-output:is(:hover,:focus-visible) { text-decoration: underline; }
+.cv-hint { max-width: 41ch; margin: 2rem auto 0; text-align: center; font: .9rem/1.6 var(--font-sans); }
+@media (min-width: 900px) {
+  .cv-overview { grid-template-columns: 40% 1fr; }
+  .cv-intro em { display: block; }
+}
+@media (max-width: 480px) {
+  .cv-overview { padding: 1.5rem 4%; }
+  .cv-intro h1 { font-size: 15vw; }
+  .cv-map { font-size: 1.25rem; }
+}

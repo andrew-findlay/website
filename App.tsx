@@ -170,6 +170,7 @@ function SkillPill({ skill, category }: { skill: string; category: string }) {
 }
 
 export default function App() {
+  const [overviewKey, setOverviewKey] = useState(0);
   const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
     try { return (localStorage.getItem(THEME_STORAGE_KEY) as ThemeMode) ?? 'dark'; } catch { return 'dark'; }
@@ -356,8 +357,8 @@ export default function App() {
                           {showPreHistory ? 'Collapse' : `+${earlyRows.length} earlier`}
                         </button>
                       )}
-                      <button type="button" onClick={() => setActiveTab('data-explorer')} className="flex items-center gap-1 text-xs text-primary hover:text-blue-300">
-                        Explore <ArrowUpRight size={11} />
+                      <button type="button" onClick={() => { setOverviewKey(key => key + 1); setActiveTab('data-explorer'); window.scrollTo(0, 0); }} className="flex items-center gap-1 text-xs text-primary hover:text-blue-300">
+                        Behind the CV <ArrowUpRight size={11} />
                       </button>
                     </div>
                   </div>
@@ -507,7 +508,7 @@ export default function App() {
             </section>
           )}
 
-          <Explorer active={activeTab === 'data-explorer'} />
+          <Explorer key={overviewKey} active={activeTab === 'data-explorer'} />
 
           {/* ══════════════════════════════════════════
               EXPORT TAB

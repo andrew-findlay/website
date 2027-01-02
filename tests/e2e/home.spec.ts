@@ -6,6 +6,7 @@ test('navigates the dashboard, selects a model, and downloads the PDF', async ({
   await expect(page.getByRole('heading', { name: /Experience Log/i })).toBeVisible();
 
   await page.getByRole('button', { name: 'Data Explorer' }).click();
+  await page.getByRole('button', { name: /Browse all 30/ }).click();
   await expect(page.getByRole('button', { name: /stg__profile\.sql/i })).toBeVisible();
 
   await page.getByRole('button', { name: /stg__profile\.sql/i }).click();
