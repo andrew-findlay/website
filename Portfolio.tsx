@@ -1,3 +1,4 @@
+import CareerTimeline from './CareerTimeline';
 import dashboard from './.snapshots/dashboard.json';
 import type { DashboardSnapshot } from './data/snapshot';
 import avatar from './public/avatar.jpg';
@@ -33,6 +34,7 @@ export default function Portfolio({ explore }: { explore: () => void }) {
         </div>
       </article>
 
+      <CareerTimeline />
       <section className="experience" aria-labelledby="experience-heading">
         <h2 id="experience-heading">Experience</h2>
         {cv.experience.map((role, i) => (
