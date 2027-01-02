@@ -46,6 +46,8 @@ describe('App', () => {
     expect(request).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: /Data Explorer/i }));
 
+    expect(request).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /Browse all 30/ }));
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /stg__profile\.sql/i })).toBeInTheDocument();
     });
@@ -61,6 +63,7 @@ describe('App', () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json(person)));
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Data Explorer' }));
+    fireEvent.click(screen.getByRole('button', { name: /Browse all 30/ }));
     const searchName = 'Search tables and models';
     fireEvent.change(screen.getByRole('searchbox', { name: searchName }), { target: { value: 'stg__profile' } });
     fireEvent.click(screen.getByRole('button', { name: 'stg__profile.sql' }));
@@ -81,11 +84,22 @@ describe('App', () => {
     expect(screen.getByLabelText('Definition')).toBeInTheDocument();
   });
 
+  it('checks accessibility in the full model browser', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json(person)));
+    const { container } = render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Data Explorer' }));
+    fireEvent.click(screen.getByRole('button', { name: /Browse all 30/ }));
+    await screen.findByLabelText('Definition');
+    await act(async () => {
+      expect(await axe(container)).toHaveNoViolations();
+    });
+  });
+
   it.each(['Dashboard', 'Data Explorer', 'Export'])('checks accessibility on %s', async (view) => {
     const { container } = render(<App />);
     vi.stubGlobal('fetch', vi.fn(async () => Response.json(person)));
     fireEvent.click(screen.getByRole('button', { name: view }));
-    if (view === 'Data Explorer') await screen.findByLabelText('Definition');
+    if (view === 'Data Explorer') await screen.findByRole('heading', { name: dashboard.person.name });
 
     await act(async () => {
       expect(await axe(container)).toHaveNoViolations();

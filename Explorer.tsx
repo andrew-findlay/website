@@ -1,5 +1,6 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useRef, useEffect, useMemo, useState } from 'react';
 import { FileCode2, Table2 } from 'lucide-react';
+import CvOverview from './CvOverview';
 import relations from './.snapshots/index.json';
 import { descriptions } from './data/descriptions';
 
@@ -143,11 +144,24 @@ const DEFAULT_EXPLORER_NODE = EXPLORER_NODES.find((n) => n.id === 'person') ?? E
 
 export default function Explorer({ active }: { active: boolean }) {
   const [explorerSearch, setExplorerSearch] = useState('');
-  const [navigation, setNavigation] = useState<ExplorerNavigation>({
-    kind: 'detail',
-    node: DEFAULT_EXPLORER_NODE,
-    tab: 'code',
-  });
+  const [navigation, setNavigation] = useState<ExplorerNavigation>({ kind: 'overview' });
+  const origin = useRef('cv-browse');
+  const focusTarget = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (active && focusTarget.current) {
+      document.getElementById(focusTarget.current)?.focus();
+      focusTarget.current = null;
+    }
+  }, [active, navigation.kind]);
+
+  function openInput(relation: string | null) {
+    origin.current = 'cv-' + (relation ?? 'browse');
+    focusTarget.current = 'cv-back';
+    const node = EXPLORER_NODES.find(item => item.id === relation) ?? DEFAULT_EXPLORER_NODE;
+    setExplorerSearch('');
+    selectNode(node, relation && relation !== 'mart__cv' ? 'preview' : 'code');
+  }
 
   const filteredNodes = useMemo(() => {
     const q = explorerSearch.trim().toLowerCase();
@@ -167,11 +181,18 @@ export default function Explorer({ active }: { active: boolean }) {
     setNavigation({ kind: 'detail', node, tab });
   }
 
-  if (!active || navigation.kind === 'overview') return null;
+  if (!active) return null;
+  if (navigation.kind === 'overview') return <CvOverview open={openInput} />;
   const { node: activeExplorerNode, tab: explorerInspectorTab } = navigation;
 
   return (
-    <section className="flex h-[calc(100dvh-10rem)] min-h-[500px] flex-col md:flex-row lg:h-[calc(100vh-8rem)] overflow-hidden rounded-xl border border-border-subtle bg-panel-bg/60">
+    <>
+    <button id="cv-back" className="mb-3 scroll-mt-32 text-sm text-text-main hover:underline"
+      onClick={() => {
+        focusTarget.current = origin.current;
+        setNavigation({ kind: 'overview' });
+      }}>← Back to diagram</button>
+    <section className="flex h-[calc(100dvh-12rem)] min-h-[500px] flex-col md:flex-row lg:h-[calc(100vh-10rem)] overflow-hidden rounded-xl border border-border-subtle bg-panel-bg/60">
 
       {/* Left sidebar: object browser */}
       <nav aria-label="Tables and models" className="flex h-44 md:h-auto md:w-64 shrink-0 flex-col border-b md:border-b-0 md:border-r border-border-subtle">
@@ -260,5 +281,6 @@ export default function Explorer({ active }: { active: boolean }) {
         <Inspector key={activeExplorerNode.id} relation={activeExplorerNode.relationName} tab={explorerInspectorTab} />
       </div>
     </section>
+    </>
   );
 }
