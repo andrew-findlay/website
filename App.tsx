@@ -5,7 +5,7 @@ import Portfolio from './Portfolio';
 import dashboard from './.snapshots/dashboard.json';
 import mark from './static/favicon.svg';
 
-const pdf = new URL('./docs/assets/Andrew-Findlay-CV.pdf', import.meta.url).href;
+const pdf = '/Andrew-Findlay-CV.pdf';
 const themeKey = 'careeros-theme-mode';
 
 export default function App() {

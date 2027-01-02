@@ -14,8 +14,8 @@ DuckDB is used during the build, not in the browser.
   and `requirements.txt`. `npm run dev` and `npm run build` generate snapshots
   first.
 - The browser reads the generated dashboard and loads samples on demand.
-- The downloadable CV PDF at `docs/assets/Andrew-Findlay-CV.pdf` is maintained
-  separately from the dbt snapshot pipeline.
+- The editorial and plain PDFs are generated from the dashboard snapshot
+  by `scripts/generate-cv-pdfs.mjs` before Vite starts or builds.
 
 ## Model layers
 
@@ -36,5 +36,5 @@ and deployment are handled by the Vercel project.
 ## Product decisions
 
 - Skills are shown as category tags without proficiency percentages or bars.
-- Keep the CV and separately maintained PDF aligned when content changes.
+- Check both generated PDF layouts when content changes.
 - Fonts: Sora and JetBrains Mono.

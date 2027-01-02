@@ -51,3 +51,20 @@ test('the deployment serves crawler and icon files with the expected security he
   const icon = await request.get('/favicon.svg');
   expect(icon.headers()['content-type']).toContain('image/svg+xml');
 });
+
+test('timeline and downloads work at mobile width', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'SQL', exact: true }).click();
+  await page.getByRole('button', { name: /Start Up Loans.*Performance Analyst/ }).press('Enter');
+  const entry = page.locator('details[open]').filter({ hasText: 'Performance Analyst' });
+  await expect(entry.locator('summary')).toBeFocused();
+  await expect(entry).toContainText(/Aug 2014 – Sept? 2017/);
+  for (const name of ['Plain PDF', 'Editorial PDF']) {
+    const href = await page.getByRole('link', { name: new RegExp(name) }).getAttribute('href');
+    const response = await page.request.get(new URL(href!, page.url()).toString());
+    expect(response.ok()).toBeTruthy();
+    expect((await response.body()).subarray(0, 5).toString()).toBe('%PDF-');
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});

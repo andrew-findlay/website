@@ -94,3 +94,4 @@ summary:hover strong { color: var(--color-primary); }
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+.downloads a { display: inline-block; margin-right: 1.5rem; }

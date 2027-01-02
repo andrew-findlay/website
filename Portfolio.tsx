@@ -70,6 +70,14 @@ export default function Portfolio({ explore }: { explore: () => void }) {
           ))}
         </dl>
       </section>
+      <section className="record downloads">
+        <h2>Download CV</h2>
+        <div>
+          <p>Both editions are generated from the data on this site.</p>
+          <a className="text-link" href="/Andrew-Findlay-CV.pdf" download>Editorial PDF ↓</a>
+          <a className="text-link" href="/Andrew-Findlay-CV-Plain.pdf" download>Plain PDF ↓</a>
+        </div>
+      </section>
       <footer>
         <h2>Get in touch</h2>
         <address>{cv.contact_methods.map(({kind, value}) => {

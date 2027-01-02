@@ -22,7 +22,7 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: /^Experience$/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: dashboard.person.name })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: dashboard.person.name }).closest('article')).toHaveTextContent(dashboard.person.headline);
-    expect(screen.getByText(dashboard.experience[0].employer, { selector: 'strong' })).toBeInTheDocument();
+    expect(screen.getByText(dashboard.experience[0].employer, { selector: 'summary strong' })).toBeInTheDocument();
     expect(screen.getByText(dashboard.skills[0].category)).toBeInTheDocument();
   });
 

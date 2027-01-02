@@ -39,3 +39,6 @@ dbt_project/dbt_packages/
 *.duckdb.wal
 tmp/pdfs/
 output/pdf/
+
+# Generated CV downloads
+/static/Andrew-Findlay-CV*.pdf
