@@ -9,6 +9,7 @@ export default [
   {
     ignores: [
       'dist/**',
+      'prototypes.local/**',
       'node_modules/**',
       'output/**',
       'tmp/**',
