@@ -32,12 +32,38 @@ def write_json(path, data):
     path.write_text(json.dumps(data, ensure_ascii=False, allow_nan=False, indent=2) + "\n")
 
 
-def export(db, out):
+def cv_parents(manifest, approved):
+    cv_id = "model.careeros.mart__cv"
+    nodes = manifest["nodes"]
+    sources = manifest["sources"]
+    if cv_id not in nodes:
+        raise ValueError("Missing mart__cv in the dbt manifest")
+
+    database = nodes[cv_id]["database"]
+    parents = set()
+    for parent_id in manifest["parent_map"][cv_id]:
+        if parent_id.startswith("model.") and parent_id in nodes:
+            parent = nodes[parent_id]
+            identifier = parent["alias"]
+        elif parent_id.startswith("source.") and parent_id in sources:
+            parent = sources[parent_id]
+            identifier = parent["identifier"]
+        else:
+            raise ValueError("Unresolved direct parent of mart__cv")
+        qualified = f"{parent['schema']}.{identifier}"
+        if parent["database"] != database or qualified not in approved:
+            raise ValueError("Unapproved direct parent of mart__cv")
+        parents.add(identifier)
+    return sorted(parents)
+
+
+def export(db, out, manifest):
     # Match full types, including nested STRUCT fields. Fail closed on schema drift.
     approved = json.loads((ROOT / "scripts/public-schema.json").read_text())
     relations = db.sql("select table_schema, table_name from information_schema.tables").fetchall()
     if {f"{schema}.{name}" for schema, name in relations} != set(approved):
         raise ValueError("Review changed relations in scripts/public-schema.json")
+    parents = cv_parents(manifest, approved)
     index = []
     for qualified, fields in approved.items():
         schema, name = qualified.split(".")
@@ -53,12 +79,14 @@ def export(db, out):
         order = "id" if layer == "raw" else "ALL"
         records = db.sql(f"select to_json(t) from (select * from {qualified} order by {order} limit 20) t")
         rows = [json.loads(record) for record, in records.fetchall()]
-        index.append({"name": name, "layer": layer})
+        item = {"name": name, "layer": layer}
         write_json(out / f"{name}.json", {"code": code, "columns": fields, "rows": rows})
         if name == "mart__cv":
+            item["parents"] = parents
             if len(rows) != 1:
                 raise ValueError("Expected exactly one public CV")
             write_json(out / "dashboard.json", rows[0]["cv"])
+        index.append(item)
     write_json(out / "index.json", index)
 
 
@@ -71,8 +99,9 @@ def main():
         build(project, args.as_of.isoformat())
         out = project / "snapshots"
         out.mkdir()
+        manifest = json.loads((project / "target/manifest.json").read_text())
         with duckdb.connect(str(project / "careeros.duckdb"), read_only=True) as db:
-            export(db, out)
+            export(db, out, manifest)
         target = ROOT / ".snapshots"
         target.mkdir(exist_ok=True)
         for stale in target.glob("*.json"):
