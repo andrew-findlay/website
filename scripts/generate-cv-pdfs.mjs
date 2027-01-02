@@ -164,9 +164,9 @@ function createCv(editorial) {
 
   const pages = editorial
     ? [
-      page(header, section('Experience'), cv.experience.slice(0, 3).map(role), skills),
+      page(header, section('Experience'), cv.experience.slice(0, 3).map(role)),
       page(h(Text, { style: styles.runningHead }, cv.person.name),
-        section('Experience continued'), cv.experience.slice(3).map(role), education, certifications),
+        section('Experience continued'), cv.experience.slice(3).map(role), skills, education, certifications),
     ]
     : [page(header, section('Experience'), cv.experience.map(role), skills, education, certifications)];
 
