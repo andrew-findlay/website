@@ -5,6 +5,13 @@
   "outputDirectory": "dist",
   "installCommand": "npm ci",
   "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/Andrew-Findlay-CV-Plain.pdf",
+      "destination": "/Andrew-Findlay-CV.pdf",
+      "permanent": true
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

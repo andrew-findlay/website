@@ -8,6 +8,7 @@ import ProfileName from './ProfileName';
 const cv: DashboardSnapshot = dashboard;
 const date = new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 const format = (value: string) => date.format(new Date(value));
+const linkedIn = cv.social_profiles.find(profile => profile.platform === 'LinkedIn');
 const categories = [...new Set(cv.skills.map(item => item.category))];
 
 export default function Portfolio({ explore }: { explore: () => void }) {
@@ -17,8 +18,9 @@ export default function Portfolio({ explore }: { explore: () => void }) {
         <div>
           <p className="profession">{cv.person.headline}</p>
           <h1><ProfileName /><span aria-hidden="true">.</span></h1>
-          <p className="intro">I build data systems that help teams make better decisions for their customers and their business. I work with engineers and non-technical colleagues to make complex data easier to understand and use.</p>
-          <button className="text-link" onClick={explore}>Explore the data <span aria-hidden="true">↗</span></button>
+          <p className="intro">I work with a mix of clients at Tasman. Recently I’ve been figuring out which ads led to a sale and getting fund data out of PDFs.</p>
+          <p className="model-note">All the data that powers this site is modelled in local DuckDB dbt project. You can check out the data model here</p>
+          <button className="text-link" onClick={explore}>Explore the data model <span aria-hidden="true">↗</span></button>
           <address>
             {cv.contact_methods.filter(m => m.kind === 'email').map(m =>
               <a key={m.kind} href={'mailto:' + m.value}>{m.value}</a>)}
@@ -70,20 +72,14 @@ export default function Portfolio({ explore }: { explore: () => void }) {
           ))}
         </dl>
       </section>
-      <section className="record downloads">
-        <h2>Download CV</h2>
-        <div>
-          <p>Both editions are generated from the data on this site.</p>
-          <a className="text-link" href="/Andrew-Findlay-CV.pdf" download>Editorial PDF ↓</a>
-          <a className="text-link" href="/Andrew-Findlay-CV-Plain.pdf" download>Plain PDF ↓</a>
-        </div>
-      </section>
       <footer>
         <h2>Get in touch</h2>
-        <address>{cv.contact_methods.map(({kind, value}) => {
-          const prefix = kind === 'phone' ? 'tel:' : kind === 'email' ? 'mailto:' : '';
-          return <a key={kind} href={prefix + value}>{kind === 'website' ? 'Portfolio website' : value}</a>;
-        })}</address>
+        <address>
+          {cv.contact_methods.filter(m => m.kind === 'email' || m.kind === 'phone').map(({ kind, value }) => (
+            <a key={kind} href={(kind === 'phone' ? 'tel:' : 'mailto:') + value}>{value}</a>
+          ))}
+          {linkedIn && <a href={linkedIn.url}>LinkedIn <span aria-hidden="true">↗</span></a>}
+        </address>
       </footer>
     </>
   );
