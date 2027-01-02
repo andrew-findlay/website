@@ -57,6 +57,30 @@ describe('App', () => {
     expect(request).toHaveBeenCalledTimes(1);
   });
 
+  it('restores the Explorer search, selection and Preview when returning from another view', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json(person)));
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Data Explorer' }));
+    const searchName = 'Search tables and models';
+    fireEvent.change(screen.getByRole('searchbox', { name: searchName }), { target: { value: 'stg__profile' } });
+    fireEvent.click(screen.getByRole('button', { name: 'stg__profile.sql' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
+    await screen.findByRole('table');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    expect(screen.queryByRole('searchbox', { name: searchName })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Data Explorer' }));
+
+    expect(screen.getByRole('searchbox', { name: searchName })).toHaveValue('stg__profile');
+    expect(screen.getByRole('button', { name: 'stg__profile.sql' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Preview' })).toHaveAttribute('aria-pressed', 'true');
+    await screen.findByRole('table');
+
+    fireEvent.click(screen.getByRole('button', { name: 'stg__profile.sql' }));
+    expect(screen.getByRole('button', { name: 'Code' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText('Definition')).toBeInTheDocument();
+  });
+
   it.each(['Dashboard', 'Data Explorer', 'Export'])('checks accessibility on %s', async (view) => {
     const { container } = render(<App />);
     vi.stubGlobal('fetch', vi.fn(async () => Response.json(person)));
