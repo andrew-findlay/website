@@ -7,14 +7,6 @@
   padding: clamp(2rem, 7vw, 6rem) 4%;
   color: var(--color-text-main);
 }
-[data-theme='light'] #root:has(.cv-overview) {
-  --color-app-bg: #f7f4eb;
-  --color-text-main: #26251f;
-  --color-primary: #ac341b;
-  --color-border-subtle: #cbc6b9;
-  --color-panel-bg: #eee8da;
-  --color-panel-highlight: #e9e1d3;
-}
 [data-theme='light'] .cv-overview { --accent: #ac341b; }
 .cv-overview button { cursor: pointer; }
 .cv-overview button:focus-visible { outline-offset: 3px; }

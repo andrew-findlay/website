@@ -12,6 +12,6 @@ if (!scripts.length || gzipBytes > 90 * 1024) throw new Error('Check the generat
 if (files.some(file => /\.(csv|duckdb|wasm)$/i.test(file))) {
   throw new Error('Unexpected raw data or database runtime in dist');
 }
-for (const file of ['robots.txt', 'favicon.svg']) {
+for (const file of ['robots.txt', 'favicon.svg', 'Andrew-Findlay-CV.pdf', 'Andrew-Findlay-CV-Plain.pdf']) {
   if (!files.includes(file)) throw new Error(`Missing ${file} in dist`);
 }

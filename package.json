@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "snapshots": "bash scripts/generate.sh",
-    "predev": "npm run snapshots",
+    "pdf": "node scripts/generate-cv-pdfs.mjs",
+    "predev": "npm run snapshots && npm run pdf",
     "dev": "vite",
-    "prebuild": "npm run snapshots",
+    "prebuild": "npm run snapshots && npm run pdf",
     "build": "vite build",
     "postbuild": "node scripts/check-assets.mjs",
     "preview": "vite preview",
@@ -19,6 +20,7 @@
     "check": "npm run build && npm run lint && npm run typecheck && npm run test"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^6.0.3",
     "@fontsource/instrument-serif": "^6.0.1",
     "lucide-react": "^0.564.0",
     "react": "^19.3.1",
@@ -27,6 +29,7 @@
   "devDependencies": {
     "@eslint/js": "^9.34.0",
     "@playwright/test": "^1.66.1",
+    "@react-pdf/renderer": "^4.9.2",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^6.8.0",
     "@testing-library/react": "^16.3.3",
