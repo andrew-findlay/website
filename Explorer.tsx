@@ -191,7 +191,7 @@ export default function Explorer({ active }: { active: boolean }) {
       onClick={() => {
         focusTarget.current = origin.current;
         setNavigation({ kind: 'overview' });
-      }}>← Behind the CV</button>
+      }}>← Back to diagram</button>
     <section className="flex h-[calc(100dvh-12rem)] min-h-[500px] flex-col md:flex-row lg:h-[calc(100vh-10rem)] overflow-hidden rounded-xl border border-border-subtle bg-panel-bg/60">
 
       {/* Left sidebar: object browser */}

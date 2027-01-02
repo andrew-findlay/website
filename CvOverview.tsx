@@ -1,3 +1,4 @@
+import ProfileName from './ProfileName';
 import '@fontsource/instrument-serif/latin-400.css';
 import '@fontsource/instrument-serif/latin-400-italic.css';
 import relations from './.snapshots/index.json';
@@ -24,8 +25,8 @@ export default function CvOverview({ open }: Props) {
   return (
     <section className="cv-overview" aria-labelledby="cv-heading">
       <div className="cv-intro">
-        <h1 id="cv-heading">Behind <em>the CV</em></h1>
-        <p>I put my CV in a database. The same data powers the page you just read and the tables you can explore here.</p>
+        <h1 id="cv-heading"><ProfileName /></h1>
+        <p>I spend my working day organising other people’s data. So naturally, I put my CV in a database.</p>
         <button id="cv-browse" onClick={() => open(null)}>Browse all {relations.length} tables and models <span aria-hidden="true">↗</span></button>
       </div>
       <div>

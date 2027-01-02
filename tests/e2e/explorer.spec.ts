@@ -1,3 +1,4 @@
+import dashboard from '../../.snapshots/dashboard.json' with { type: 'json' };
 import { expect, test, type Page } from '@playwright/test';
 
 const explorerSidebar = (page: Page) => page.getByRole('navigation', { name: 'Tables and models' });
@@ -116,7 +117,7 @@ test('the CV overview loads only the chosen input and restores keyboard focus', 
   })) {
     const input = map.getByRole('button', { name: label, exact: true });
     await input.press('Enter');
-    const back = page.getByRole('button', { name: /Behind the CV/ });
+    const back = page.getByRole('button', { name: /Back to diagram/ });
     await expect(back).toBeFocused();
     if (relation === 'mart__cv') await expect(page.getByLabel('Definition')).toContainText('mart__profile');
     else await expect(page.getByRole('table')).toBeVisible();
@@ -130,7 +131,7 @@ test('the CV overview loads only the chosen input and restores keyboard focus', 
 test('the dashboard shortcut opens the diagram on narrow screens', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Behind the CV' }).click();
-  await expect(page.getByRole('heading', { name: 'Behind the CV' })).toBeVisible();
+  await page.getByRole('button', { name: 'Explore the data' }).click();
+  await expect(page.getByRole('heading', { name: dashboard.person.name })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });

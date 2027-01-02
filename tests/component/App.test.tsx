@@ -99,7 +99,7 @@ describe('App', () => {
     const { container } = render(<App />);
     vi.stubGlobal('fetch', vi.fn(async () => Response.json(person)));
     fireEvent.click(screen.getByRole('button', { name: view }));
-    if (view === 'Data Explorer') await screen.findByRole('heading', { name: 'Behind the CV' });
+    if (view === 'Data Explorer') await screen.findByRole('heading', { name: dashboard.person.name });
 
     await act(async () => {
       expect(await axe(container)).toHaveNoViolations();

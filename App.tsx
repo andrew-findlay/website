@@ -358,7 +358,7 @@ export default function App() {
                         </button>
                       )}
                       <button type="button" onClick={() => { setOverviewKey(key => key + 1); setActiveTab('data-explorer'); window.scrollTo(0, 0); }} className="flex items-center gap-1 text-xs text-primary hover:text-blue-300">
-                        Behind the CV <ArrowUpRight size={11} />
+                        Explore the data <ArrowUpRight size={11} />
                       </button>
                     </div>
                   </div>
