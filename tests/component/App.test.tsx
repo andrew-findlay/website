@@ -35,7 +35,7 @@ describe('App', () => {
     expect(social).toBeDefined();
     expect(await screen.findByRole('link', { name: email!.value }))
       .toHaveAttribute('href', `mailto:${email!.value}`);
-    expect(screen.getByRole('link', { name: social!.platform }))
+    expect(screen.getByRole('link', { name: social!.platform + ' (opens in a new tab)' }))
       .toHaveAttribute('href', social!.url);
   });
 
@@ -57,9 +57,11 @@ describe('App', () => {
     expect(request).toHaveBeenCalledTimes(1);
   });
 
-  it('has no obvious accessibility violations', async () => {
+  it.each(['Dashboard', 'Data Explorer', 'Export'])('checks accessibility on %s', async (view) => {
     const { container } = render(<App />);
-    await screen.findByRole('heading', { name: /Experience Log/i });
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json(person)));
+    fireEvent.click(screen.getByRole('button', { name: view }));
+    if (view === 'Data Explorer') await screen.findByLabelText('Definition');
 
     await act(async () => {
       expect(await axe(container)).toHaveNoViolations();

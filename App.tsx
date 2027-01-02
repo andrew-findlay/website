@@ -124,8 +124,14 @@ function toContactHref(kind: string, value: string): string | undefined {
 
 function InfoLine({ icon, label, href }: { icon: React.ReactNode; label: string; href?: string }) {
   const cls = 'flex items-center gap-1.5 truncate max-w-[220px]';
+  const opensNewTab = /^https?:\/\//i.test(href ?? '');
   return href ? (
-    <a href={href} className={`${cls} hover:text-primary transition-colors`} target="_blank" rel="noreferrer">
+    <a
+      href={href}
+      className={`${cls} hover:text-primary transition-colors`}
+      aria-label={opensNewTab ? `${label} (opens in a new tab)` : undefined}
+      {...(opensNewTab ? { target: '_blank', rel: 'noreferrer' } : {})}
+    >
       {icon}<span className="truncate">{label}</span>
     </a>
   ) : (
@@ -140,6 +146,10 @@ function AnimatedCounter({ target, suffix = '' }: { target: number; suffix?: str
   const duration = 1200;
 
   useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setDisplay(target);
+      return;
+    }
     startRef.current = null;
     const animate = (now: number) => {
       if (startRef.current === null) startRef.current = now;
@@ -256,7 +266,7 @@ function Inspector({ relation, tab }: { relation: string; tab: ExplorerInspector
             {columns.map((col) => (
               <th key={col} className="border-b border-border-subtle px-3 py-2 text-left font-medium text-text-dim">
                 {col}
-                <span className="ml-1 text-[9px] text-text-dim/50">{sample.columns[col].split('(')[0]}</span>
+                <span className="ml-1 text-[9px] text-text-dim">{sample.columns[col].split('(')[0]}</span>
               </th>
             ))}
           </tr>
@@ -401,12 +411,13 @@ export default function App() {
             </div>
 
             {/* Nav */}
-            <nav className="order-last flex w-full justify-center lg:order-none lg:w-auto items-center gap-1 rounded-lg border border-border-subtle bg-panel-bg/70 p-1">
+            <nav aria-label="Portfolio views" className="order-last flex w-full justify-center lg:order-none lg:w-auto items-center gap-1 rounded-lg border border-border-subtle bg-panel-bg/70 p-1">
               {APP_TABS.map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
+                  aria-pressed={activeTab === tab.id}
                   className={`rounded-md px-2 sm:px-3 py-1.5 text-sm transition ${
                     activeTab === tab.id
                       ? 'bg-panel-highlight text-text-main shadow-[inset_0_0_0_1px_rgba(60,131,246,0.4)]'
@@ -460,7 +471,12 @@ export default function App() {
                   <div className="flex flex-col gap-2 text-xs text-text-dim">
                     <InfoLine icon={<MapPin size={13} />} label={cv.person.location} />
                     {cv.contact_methods.map((m) => (
-                      <InfoLine key={m.kind} icon={contactIcon(m.kind)} label={m.value} href={toContactHref(m.kind, m.value)} />
+                      <InfoLine
+                        key={m.kind}
+                        icon={contactIcon(m.kind)}
+                        label={m.kind === 'website' ? 'Portfolio website' : m.value}
+                        href={toContactHref(m.kind, m.value)}
+                      />
                     ))}
                     {cv.social_profiles.map((s) => (
                       <InfoLine key={s.platform} icon={<ExternalLink size={13} />} label={s.platform} href={s.url} />
@@ -655,7 +671,7 @@ export default function App() {
             <section className="flex h-[calc(100dvh-10rem)] min-h-[500px] flex-col md:flex-row lg:h-[calc(100vh-8rem)] overflow-hidden rounded-xl border border-border-subtle bg-panel-bg/60">
 
               {/* Left sidebar: object browser */}
-              <aside className="flex h-44 md:h-auto md:w-64 shrink-0 flex-col border-b md:border-b-0 md:border-r border-border-subtle">
+              <nav aria-label="Tables and models" className="flex h-44 md:h-auto md:w-64 shrink-0 flex-col border-b md:border-b-0 md:border-r border-border-subtle">
                 <div className="p-3">
                   <input
                     type="search"
@@ -663,7 +679,7 @@ export default function App() {
                     placeholder="Search tables & models…"
                     value={explorerSearch}
                     onChange={(e) => setExplorerSearch(e.target.value)}
-                    className="w-full rounded border border-border-subtle bg-app-bg px-3 py-1.5 font-mono text-xs text-text-main placeholder:text-text-dim focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full rounded border border-border-subtle bg-app-bg px-3 py-1.5 font-mono text-xs text-text-main placeholder:text-text-dim focus:ring-2 focus:ring-primary"
                   />
                 </div>
                 <div className="flex-1 overflow-y-auto">
@@ -675,6 +691,7 @@ export default function App() {
                     <button
                       key={node.id}
                       type="button"
+                      aria-pressed={activeExplorerNode.id === node.id}
                       onClick={() => selectNode(node)}
                       className={`flex w-full items-center gap-2 px-3 py-1.5 text-left font-mono text-xs transition ${
                         activeExplorerNode.id === node.id ? 'bg-primary/10 text-text-main' : 'text-text-dim hover:bg-panel-highlight hover:text-text-main'
@@ -698,6 +715,7 @@ export default function App() {
                           <button
                             key={node.id}
                             type="button"
+                            aria-pressed={activeExplorerNode.id === node.id}
                             onClick={() => selectNode(node)}
                             className={`flex w-full items-center gap-2 px-3 py-1.5 text-left font-mono text-xs transition ${
                               activeExplorerNode.id === node.id ? 'bg-primary/10 text-text-main' : 'text-text-dim hover:bg-panel-highlight hover:text-text-main'
@@ -711,7 +729,7 @@ export default function App() {
                     )
                   ))}
                 </div>
-              </aside>
+              </nav>
 
               <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-4 py-3 [overflow-wrap:anywhere]">
@@ -762,8 +780,7 @@ export default function App() {
                     <a
                       key={opt.label}
                       href={opt.href}
-                      target="_blank"
-                      rel="noreferrer"
+                      {...(opt.label === 'LinkedIn' ? { target: '_blank', rel: 'noreferrer' } : {})}
                       className="flex flex-col items-center gap-2 rounded-lg border border-border-subtle bg-panel-highlight/30 p-5 text-center transition hover:border-primary hover:bg-panel-highlight/60"
                     >
                       <span className="text-primary">{opt.icon}</span>

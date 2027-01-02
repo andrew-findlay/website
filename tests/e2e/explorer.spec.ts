@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const explorerSidebar = (page: Page) => page.getByRole('complementary');
+const explorerSidebar = (page: Page) => page.getByRole('navigation', { name: 'Tables and models' });
 
 async function openExplorer(page: Page) {
   await page.goto('/');
