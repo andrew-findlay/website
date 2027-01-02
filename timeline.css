@@ -1,5 +1,6 @@
 .career-timeline {
   --timeline-label-width: 27%;
+  margin-bottom: 3rem;
   color: var(--color-text-main);
 }
 

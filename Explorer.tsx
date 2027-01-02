@@ -42,12 +42,6 @@ const EXPLORER_LAYER_LABELS: Record<ExplorerLayer, string> = {
   mart: 'mart',
 };
 
-const LAYER_COLORS: Record<ExplorerLayer, string> = {
-  stg:  'text-yellow-400',
-  int:  'text-orange-400',
-  mart: 'text-emerald-400',
-};
-
 function Inspector({ relation, tab }: { relation: string; tab: ExplorerInspectorTab }) {
   const [sample, setSample] = useState<Sample | null>(null);
   const [failed, setFailed] = useState(false);
@@ -209,7 +203,7 @@ export default function Explorer({ active }: { active: boolean }) {
         <div className="flex-1 overflow-y-auto">
           {/* Source tables */}
           <div className="px-3 py-1.5">
-            <p className="font-mono text-[9px] uppercase tracking-[0.15em] text-text-dim">Data Warehouse</p>
+            <p className="font-mono text-xs uppercase tracking-wider text-primary">Data Warehouse</p>
           </div>
           {warehouseNodes.map((node) => (
             <button
@@ -231,7 +225,7 @@ export default function Explorer({ active }: { active: boolean }) {
             nodesByLayer[layer].length > 0 && (
               <Fragment key={layer}>
                 <div className="mt-3 px-3 py-1">
-                  <p className={`font-mono text-[9px] uppercase tracking-[0.15em] ${LAYER_COLORS[layer]}`}>
+                  <p className="font-mono text-xs uppercase tracking-wider text-primary">
                     {EXPLORER_LAYER_LABELS[layer]}
                   </p>
                 </div>
