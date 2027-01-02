@@ -15,14 +15,14 @@ describe('App', () => {
   it('renders the snapshot-backed dashboard and primary navigation', async () => {
     render(<App />);
 
-    expect(screen.getByRole('button', { name: /Dashboard/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Home$/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Data Explorer/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Export/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'PDF CV' })).toBeInTheDocument();
 
-    expect(await screen.findByRole('heading', { name: /Experience Log/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Experience$/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: dashboard.person.name })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: dashboard.person.name }).closest('article')).toHaveTextContent(dashboard.person.headline);
-    expect(screen.getByText(dashboard.experience[0].employer)).toBeInTheDocument();
+    expect(screen.getByText(dashboard.experience[0].employer, { selector: 'strong' })).toBeInTheDocument();
     expect(screen.getByText(dashboard.skills[0].category)).toBeInTheDocument();
   });
 
@@ -33,7 +33,7 @@ describe('App', () => {
     const social = dashboard.social_profiles[0];
     expect(email).toBeDefined();
     expect(social).toBeDefined();
-    expect(await screen.findByRole('link', { name: email!.value }))
+    expect(screen.getAllByRole('link', { name: email!.value })[0])
       .toHaveAttribute('href', `mailto:${email!.value}`);
     expect(screen.getByRole('link', { name: social!.platform + ' (opens in a new tab)' }))
       .toHaveAttribute('href', social!.url);
@@ -70,7 +70,7 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
     await screen.findByRole('table');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Home' }));
     expect(screen.queryByRole('searchbox', { name: searchName })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Data Explorer' }));
 
@@ -95,7 +95,7 @@ describe('App', () => {
     });
   });
 
-  it.each(['Dashboard', 'Data Explorer', 'Export'])('checks accessibility on %s', async (view) => {
+  it.each(['Home', 'Data Explorer'])('checks accessibility on %s', async (view) => {
     const { container } = render(<App />);
     vi.stubGlobal('fetch', vi.fn(async () => Response.json(person)));
     fireEvent.click(screen.getByRole('button', { name: view }));

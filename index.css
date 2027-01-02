@@ -1,130 +1,96 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
 
-/* ─── Design tokens ─────────────────────────────────────────── */
 @theme {
-  --font-sans: "Sora", "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", "SFMono-Regular", monospace;
-
-  /* Dark palette */
-  --color-app-bg:          #040608;
-  --color-panel-bg:        #0c1017;
-  --color-panel-highlight: #151d28;
-  --color-border-subtle:   #222d3a;
-  --color-text-main:       #eef1f7;
-  --color-text-dim:        #96a4b8;
-  --color-primary:         #4d94ff;
+  --font-sans: "Inter Variable", "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, monospace;
+  --color-app-bg: #f7f4eb;
+  --color-panel-bg: #f1ede2;
+  --color-panel-highlight: #e9e4d7;
+  --color-border-subtle: #c9c3b7;
+  --color-text-main: #26251f;
+  --color-text-dim: #605e55;
+  --color-primary: #ac341b;
 }
-
-:root {
+:root { --display: 'Instrument Serif', Georgia, serif; }
+:root[data-theme='dark'] {
   color-scheme: dark;
-  --color-app-bg:          #040608;
-  --color-panel-bg:        #0c1017;
-  --color-panel-highlight: #151d28;
-  --color-border-subtle:   #222d3a;
-  --color-text-main:       #eef1f7;
-  --color-text-dim:        #96a4b8;
-  --color-primary:         #4d94ff;
-
-  --page-bg: radial-gradient(ellipse at 15% -10%, #112044 0%, #080e18 45%, #040608 100%);
-
-  --scroll-track:       rgb(12 16 23 / 95%);
-  --scroll-thumb:       #263040;
-  --scroll-thumb-hover: #3d5068;
+  --color-app-bg: #20211e;
+  --color-panel-bg: #272925;
+  --color-panel-highlight: #383932;
+  --color-border-subtle: #535549;
+  --color-text-main: #f7f4eb;
+  --color-text-dim: #c1bdb2;
+  --color-primary: #ff9977;
 }
-
-/* ─── Light theme ───────────────────────────────────────────── */
-:root[data-theme='light'] {
-  color-scheme: light;
-  --color-app-bg:          #f0f4ff;
-  --color-panel-bg:        #ffffff;
-  --color-panel-highlight: #e5ecfb;
-  --color-border-subtle:   #c2d0e8;
-  --color-text-main:       #0f1e35;
-  --color-text-dim:        #4a6080;
-  --color-primary:         #2563eb;
-
-  --page-bg: radial-gradient(ellipse at 20% -15%, #d5e5ff 0%, #eaf0ff 45%, #f4f7ff 100%);
-
-  --scroll-track:       #e2eaf5;
-  --scroll-thumb:       #b0c4de;
-  --scroll-thumb-hover: #8aa8cf;
+button,summary { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.folio { width: min(89%, 1320px); margin: auto; padding-bottom: 4rem; }
+.mast,.mast nav,address { display: flex; align-items: center; gap: 1.65rem; }
+.mast { min-height: 82px; border-bottom: 1px solid; font-size: .9rem; }
+.mast > span { color: var(--color-text-dim); font-size: .8rem; }
+.mast nav { margin-left: auto; font-weight: 500; }
+.mast :is(button,a):hover,.mast [aria-pressed=true],address a:hover,.text-link {
+  color: var(--color-primary); text-decoration: underline; text-underline-offset: .3em;
 }
-
-/* ─── Base reset ────────────────────────────────────────────── */
-*, *::before, *::after { box-sizing: border-box; }
-
-html, body, #root {
-  height: 100%;
-  margin: 0;
+.theme { padding: .6rem; }
+address { font-style: normal; flex-wrap: wrap; font-size: .9rem; gap: .7rem 1.3rem; }
+.portrait { display: grid; grid-template-columns: 55% 45%; align-items: center; padding: clamp(3rem,5vw,5rem) 0; }
+.profession { font-size: 1.1rem; letter-spacing: -.03em; }
+.portrait h1 { font: clamp(6rem,11.4vw,11rem)/.86 var(--display); letter-spacing: -.043em; margin: 1.4rem 0 2.2rem; }
+.portrait em::before { content: '\A'; white-space: pre; }
+.portrait h1 span,li::marker,.role-tools { color: var(--color-primary); }
+.intro { max-width: 36ch; font-size: clamp(1.1rem,1.55vw,1.5rem); letter-spacing: -.03em; line-height: 1.42; text-wrap: pretty; }
+.text-link { margin: .85rem 0 1.75rem; font-size: .94rem; }
+.print { justify-self: center; width: 73%; position: relative; background: #e7dfd2; }
+.print::after { content: ''; position: absolute; top: -12px; right: -12px; width: 40%; height: 32%; border-top: 1px solid var(--color-primary); border-right: 1px solid var(--color-primary); }
+.photo { width: 100%; aspect-ratio: 4/5; object-fit: cover; filter: grayscale(1) contrast(1.1); mix-blend-mode: multiply; }
+.signature { width: 36%; position: absolute; bottom: 8%; left: -14%; }
+.folio h2 { font: clamp(2.4rem,4vw,3.7rem)/1.1 var(--display); letter-spacing: -.035em; }
+.experience, .record, footer { border-top: 2px solid; padding: 1.4rem 0 3rem; }
+.experience h2 { margin-bottom: 1.4rem; }
+details { border-top: 1px solid var(--color-border-subtle); scroll-margin-top: 1rem; }
+summary { display: grid; grid-template-columns: 25% 38% 1fr auto; align-items: center; list-style: none; padding: 1.3rem 0; }
+summary::-webkit-details-marker { display: none; }
+summary strong { font: 2.15rem var(--display); letter-spacing: -.025em; }
+summary span:first-child { color: var(--color-text-dim); font-size: .9rem; }
+summary::after { content: '+'; font-size: 1.5rem; }
+details[open] summary::after { content: '−'; }
+summary:hover strong { color: var(--color-primary); }
+.role-copy { margin: 0 4% 2rem 25%; max-width: 69ch; line-height: 1.6; }
+.role-copy ul { list-style: disc; margin: 1rem 0; padding-left: 1.2rem; }
+.role-copy li { margin: .4rem 0; }
+.role-tools { font-size: .9rem; }
+.record, footer { display: grid; grid-template-columns: 35% 1fr; }
+.record dl > div { display: grid; grid-template-columns: 35% 1fr; gap: .5rem; padding: .7rem 0; }
+.record dt { color: var(--color-text-dim); }
+#cv-back { margin-top: 1rem; }
+@media (max-width: 820px) {
+  .folio { width: 91%; }
+  .mast { gap: .5rem; min-height: 68px; font-size: .8rem; }
+  .mast nav { gap: 1rem; }
+  .mast > span { display: none; }
+  .mast img { width: 38px; }
+  .portrait { position: relative; display: block; padding: 2rem 0 2.6rem; }
+  .portrait h1 { font-size: 18.7vw; margin: 1rem 0 calc(25px + 5vw); }
+  .profession { font-size: .92rem; }
+  .print { position: absolute; top: calc(50px + 6vw); right: 6px; width: 31%; }
+  .print::after { top: -6px; right: -6px; }
+  .intro { max-width: 42ch; }
+  address { font-size: .82rem; gap: .6rem 1rem; }
+  summary { grid-template-columns: 1fr auto; padding: 1rem 0; }
+  summary::after { grid-area: 1/2/4/3; }
+  summary strong { font-size: 1.9rem; }
+  .role-copy { margin-left: 0; font-size: .94rem; }
+  .record,footer { display: block; }
+  .record h2,footer h2 { margin-bottom: 1rem; }
+  .record dl > div { font-size: .9rem; grid-template-columns: 37% 1fr; }
 }
-
-body {
-  font-family: var(--font-sans);
-  background: var(--page-bg);
-  color: var(--color-text-main);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+@media (max-width: 390px) {
+  .mast nav { gap: .65rem; font-size: .75rem; }
+  .theme { padding: .4rem; }
+  .mast img { width: 30px; }
 }
-
-/* ─── Scrollbars ────────────────────────────────────────────── */
-::-webkit-scrollbar        { width: 8px; height: 8px; }
-::-webkit-scrollbar-track  { background: var(--scroll-track); }
-::-webkit-scrollbar-thumb  { background: var(--scroll-thumb); border-radius: 999px; border: 2px solid var(--scroll-track); }
-::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
-
-/* ─── Keyframe animations ───────────────────────────────────── */
-@keyframes loading-bar {
-  0%   { transform: translateX(-100%); }
-  50%  { transform: translateX(100%); }
-  100% { transform: translateX(300%); }
-}
-
-@keyframes fade-up {
-  from { opacity: 0; transform: translateY(12px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes dash-flow {
-  to { stroke-dashoffset: -20; }
-}
-
-.animate-loading {
-  animation: loading-bar 1.4s ease-in-out infinite;
-}
-
-.animate-fade-up {
-  animation: fade-up 0.5s ease both;
-}
-
-/* ─── Print ─────────────────────────────────────────────────── */
-@media print {
-  html, body, #root {
-    height: auto;
-    background: #fff;
-    color: #111;
-  }
-
-  header, nav, aside { display: none !important; }
-
-  main {
-    max-width: none !important;
-    padding: 0 !important;
-    margin: 0 !important;
-  }
-}
-
-
-/* Keep keyboard focus visible without changing pointer interaction styling. */
-:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: -2px;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
+  *,*::before,*::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }

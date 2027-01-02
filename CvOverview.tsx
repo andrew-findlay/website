@@ -25,7 +25,7 @@ export default function CvOverview({ open }: Props) {
   return (
     <section className="cv-overview" aria-labelledby="cv-heading">
       <div className="cv-intro">
-        <h1 id="cv-heading"><ProfileName /></h1>
+        <h1 tabIndex={-1} id="cv-heading"><ProfileName /></h1>
         <p>I spend my working day organising other people’s data. So naturally, I put my CV in a database.</p>
         <button id="cv-browse" onClick={() => open(null)}>Browse all {relations.length} tables and models <span aria-hidden="true">↗</span></button>
       </div>

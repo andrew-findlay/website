@@ -19,7 +19,7 @@ test('every Explorer entry loads its definition and up to 20 preview rows', asyn
   });
 
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /Experience Log/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Experience$/i })).toBeVisible();
   expect(snapshotRequests).toHaveLength(0);
   await page.getByRole('button', { name: 'Data Explorer' }).click();
   await page.getByRole('button', { name: /Browse all 30/ }).click();
