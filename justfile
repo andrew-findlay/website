@@ -20,13 +20,9 @@ upgrade:
     {{python}} -m pip install --quiet --upgrade -r requirements.txt
     @echo "✓ Upgraded"
 
-# Run dbt seed + run and copy database to public/db/
+# Rebuild the dashboard and Explorer snapshots from canonical seeds
 build:
-    cd dbt_project && {{dbt}} seed --profiles-dir .
-    cd dbt_project && {{dbt}} run --profiles-dir .
-    mkdir -p public/db
-    cp dbt_project/careeros.duckdb public/db/careeros.duckdb
-    @echo "✓ Built: public/db/careeros.duckdb"
+    npm run snapshots
 
 # Run dbt seed only
 seed:

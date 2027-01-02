@@ -28,3 +28,14 @@ test-results
 
 # Generated portfolio candidates
 .snapshots/
+
+# Local dbt state, generated databases and review artefacts
+.venv/
+__pycache__/
+dbt_project/.user.yml
+dbt_project/target/
+dbt_project/dbt_packages/
+*.duckdb
+*.duckdb.wal
+tmp/pdfs/
+output/pdf/

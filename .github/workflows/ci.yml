@@ -66,7 +66,6 @@ jobs:
           retention-days: 1
 
   e2e:
-    # Playwright 1.58 cannot install Chromium dependencies on Ubuntu 26.04.
     runs-on: ubuntu-24.04
     needs: quality
     steps:
@@ -87,8 +86,9 @@ jobs:
           name: portfolio-dist
           path: dist
 
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
-
-      - name: E2E tests
-        run: npm run test:e2e
+      - name: E2E tests with the runner's Chrome
+        env:
+          PLAYWRIGHT_CHANNEL: chrome
+        run: |
+          google-chrome --version
+          npm run test:e2e

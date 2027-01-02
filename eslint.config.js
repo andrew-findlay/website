@@ -12,9 +12,7 @@ export default [
       'node_modules/**',
       'output/**',
       'tmp/**',
-      'docs/assets/**',
-      'components/**',
-      'constants.ts'
+      'docs/assets/**'
     ]
   },
   js.configs.recommended,
