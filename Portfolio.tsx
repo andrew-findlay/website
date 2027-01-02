@@ -17,7 +17,7 @@ export default function Portfolio({ explore }: { explore: () => void }) {
         <div>
           <p className="profession">{cv.person.headline}</p>
           <h1><ProfileName /><span aria-hidden="true">.</span></h1>
-          <p className="intro">I spend my working day organising other people’s data. So naturally, I put my CV in a database.</p>
+          <p className="intro">I build data systems that help teams make better decisions for their customers and their business. I work with engineers and non-technical colleagues to make complex data easier to understand and use.</p>
           <button className="text-link" onClick={explore}>Explore the data <span aria-hidden="true">↗</span></button>
           <address>
             {cv.contact_methods.filter(m => m.kind === 'email').map(m =>
